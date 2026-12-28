@@ -2,6 +2,7 @@ name: Windows x64
 on:
   workflow_dispatch:
   pull_request:
+    paths-ignore: ['**/*.md', 'docs/screenshots/**', 'engine/python/**', 'engine/tests/**', '.github/workflows/engine.yml']
   push:
     branches: [main]
     tags: ['v*']
@@ -59,7 +60,14 @@ jobs:
           Copy-Item $installers[0].FullName artifacts/Nota-Setup-x64.exe
           Compress-Archive src-tauri/target/release/nota.exe artifacts/Nota-Portable-x64.zip
           Expand-Archive artifacts/Nota-Portable-x64.zip "$env:RUNNER_TEMP/Portable Nota"
-          Get-FileHash artifacts/* | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Out-File artifacts/SHA256SUMS.txt -Encoding ascii
+          Get-FileHash -Algorithm SHA256 -LiteralPath artifacts/Nota-Setup-x64.exe,artifacts/Nota-Portable-x64.zip | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Out-File artifacts/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Nota-Windows-x64
+          path: artifacts/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
       - name: Install into a custom directory and uninstall
         shell: pwsh
         timeout-minutes: 5
@@ -69,17 +77,11 @@ jobs:
           if ($setup.ExitCode -ne 0) { throw "NSIS installation failed ($($setup.ExitCode))" }
           if (!(Test-Path "$dest\nota.exe")) { throw "Installed executable not found" }
           $remove = Start-Process -FilePath "$dest\uninstall.exe" -ArgumentList '/S' -Wait -PassThru
+          for ($i=0; $i -lt 30 -and (Test-Path "$dest\nota.exe"); $i++) { Start-Sleep -Seconds 1 }
           if ($remove.ExitCode -ne 0 -or (Test-Path "$dest\nota.exe")) { throw 'NSIS uninstall failed' }
       - name: Start portable Nota and exercise its embedded WebView2
         timeout-minutes: 3
         run: node docs/ci/smoke.mjs "$env:RUNNER_TEMP/Portable Nota/nota.exe"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: Nota-Windows-x64
-          path: artifacts/
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
 
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
