@@ -126,7 +126,7 @@ export const useSession = create<Session>((set, get) => ({
     const old = new Map(t.notes.map((n) => [n.id, n]))
     const adjusted = notes.map((n) => {
       const prev = old.get(n.id)
-      if (!prev) return n
+      if (!prev || prev === n) return n
       const moved = n.start !== prev.start && n.pitchBends === prev.pitchBends
       return {
         ...n,
@@ -134,7 +134,28 @@ export const useSession = create<Session>((set, get) => ({
         pitchBends: moved ? shift(prev, n.start - prev.start).pitchBends : n.pitchBends,
       }
     })
-    tracks[index] = { ...t, notes: reassign(t, adjusted) }
+    // A dynamics or technique change cannot change any fret assignment.
+    const reuse =
+      adjusted.length === t.notes.length &&
+      adjusted.every((n, i) => {
+        const prev = t.notes[i]
+        return (
+          n === prev ||
+          (n.id === prev.id &&
+            n.start === prev.start &&
+            n.end === prev.end &&
+            n.pitch === prev.pitch &&
+            n.string === prev.string &&
+            n.fret === prev.fret &&
+            n.pinned === prev.pinned)
+        )
+      })
+    tracks[index] = {
+      ...t,
+      notes: reuse
+        ? adjusted.map((n, i) => (n === t.notes[i] ? n : note(n, t.id)))
+        : reassign(t, adjusted),
+    }
     commit({ ...project, tracks }, index, ids ?? selected)
   },
   add: (track = newTrack('Дорожка ' + (get().project.tracks.length + 1))) => {

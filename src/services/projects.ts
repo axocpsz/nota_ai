@@ -86,6 +86,7 @@ export function validateProject(value: unknown): Project {
 }
 export type Sources = Map<string, File>
 export function pack(project: Project, files: Sources) {
+  validateProject(project)
   const audio = [...files].filter(([key]) => project.tracks.some((t) => t.audioId === key))
   const header = new TextEncoder().encode(
     JSON.stringify({
@@ -153,6 +154,9 @@ export async function recent(): Promise<Recent[]> {
   )
 }
 export async function autosave(project: Project, files: Sources) {
+  validateProject(project)
+  if (project.tracks.some((t) => t.audioId && !files.has(t.audioId)))
+    throw new Error('Нет исходной записи для восстановления')
   const db = await database()
   const tx = db.transaction(['projects', 'recent', 'audio'], 'readwrite')
   const saved = done(tx)

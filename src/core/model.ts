@@ -64,10 +64,13 @@ export const defaultGuitar = (): Guitar => ({
 })
 export function note(n: Detection & Partial<Note>, trackId: string): Note {
   const pitch = clamp(Math.round(n.pitch), 0, 127),
-    start = Math.max(0, n.start),
-    end = Math.max(start + 0.01, n.end)
+    start = clamp(n.start, 0, 86400 - 0.01),
+    end = clamp(n.end, start + 0.01, 86400)
   return {
     ...n,
+    ...(n.pitchBends
+      ? { pitchBends: n.pitchBends.filter((b) => b.time >= start && b.time < end) }
+      : {}),
     id: n.id ?? id(),
     pitch,
     start,
