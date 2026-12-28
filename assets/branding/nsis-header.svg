@@ -1,0 +1,5 @@
+<svg viewBox="0 0 150 57" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <rect width="150" height="57" fill="#fff"/>
+  <image xlink:href="mark-dark.svg" x="13" y="10" width="37" height="37"/>
+  <image xlink:href="logo-dark.svg" x="57" y="20" width="76" height="17.1"/>
+</svg>

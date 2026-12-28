@@ -1,0 +1,293 @@
+import { useEffect, useState } from 'react'
+import { FolderOpen, ShieldCheck } from 'lucide-react'
+import { chord, defaultKeys, shortcuts, type Action, type Prefs } from '../core/prefs'
+import {
+  bytes,
+  chooseStorage,
+  clearCache,
+  desktop,
+  info,
+  type StorageInfo,
+} from '../services/files'
+import { Field, Modal, Tool } from './ui'
+import modelUrl from '../../engine/models/nmp.onnx?url'
+export function Settings({
+  prefs,
+  set,
+  close,
+  models = false,
+}: {
+  prefs: Prefs
+  set: (change: Partial<Prefs>) => void
+  close: () => void
+  models?: boolean
+}) {
+  const [tab, select] = useState(models ? 'Модели' : 'Вид')
+  const [binding, bind] = useState<Action>()
+  const [message, tell] = useState('')
+  const [storage, refresh] = useState<StorageInfo>()
+  const [licenses, show] = useState('')
+  const [busy, wait] = useState(false)
+  async function run(task: () => Promise<StorageInfo>) {
+    wait(true)
+    tell('')
+    try {
+      refresh(await task())
+    } catch (e) {
+      tell(String(e))
+    } finally {
+      wait(false)
+    }
+  }
+  useEffect(() => {
+    if (desktop) void run(info)
+  }, [])
+  useEffect(() => {
+    if (!binding) return
+    const listen = (e: KeyboardEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      if (e.code === 'Escape') {
+        bind(undefined)
+        return
+      }
+      const key = chord(e)
+      if (!key) return
+      if (Object.entries(prefs.keys).some(([a, k]) => a !== binding && k === key)) {
+        tell('Это сочетание уже занято')
+        return
+      }
+      set({ keys: { ...prefs.keys, [binding]: key } })
+      bind(undefined)
+      tell('')
+    }
+    window.addEventListener('keydown', listen, true)
+    return () => window.removeEventListener('keydown', listen, true)
+  }, [binding, prefs.keys])
+  async function verify() {
+    try {
+      const data = await (await fetch(modelUrl)).arrayBuffer()
+      const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))]
+        .map((n) => n.toString(16).padStart(2, '0'))
+        .join('')
+      tell(
+        hash === '2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec'
+          ? 'SHA-256 совпадает. Модель готова.'
+          : 'Модель повреждена. Переустановите Nota.',
+      )
+    } catch {
+      tell('Не удалось проверить модель')
+    }
+  }
+  async function notices() {
+    const parts = import.meta.glob(
+      [
+        '../../assets/fonts/*.txt',
+        '../../assets/icons/*.txt',
+        '../../engine/models/*.txt',
+        '../../node_modules/@fontsource/bravura/LICENSE',
+        '../../node_modules/@audio/encode-flac/LICENSE*',
+      ],
+      { query: '?raw', import: 'default' },
+    )
+    const texts = await Promise.all(
+      Object.entries(parts).map(async ([file, get]) => file + '\n' + (await get())),
+    )
+    show(texts.join('\n\n'))
+  }
+  return (
+    <Modal title="Настройки" close={close} className="settings">
+      <div className="segments">
+        {['Вид', 'Звук', 'Модели', 'Диски', 'Клавиши'].map((t) => (
+          <button
+            key={t}
+            aria-pressed={tab === t}
+            onClick={() => {
+              select(t)
+              tell('')
+              bind(undefined)
+            }}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+      {tab === 'Вид' && (
+        <>
+          <Field name="Тема">
+            <select value={prefs.theme} onChange={(e) => set({ theme: e.target.value })}>
+              <option value="dark">Тёмная</option>
+              <option value="light">Светлая</option>
+            </select>
+          </Field>
+          {(
+            [
+              ['mono', 'Монохромный режим'],
+              ['reduced', 'Уменьшить движение'],
+              ['ghost', 'Показывать фоновые ноты'],
+              ['leftHand', 'Гриф для левши'],
+              ['vertical', 'Вертикальный гриф'],
+            ] as const
+          ).map(([k, name]) => (
+            <Field key={k} name={name}>
+              <input type="checkbox" checked={prefs[k]} onChange={() => set({ [k]: !prefs[k] })} />
+            </Field>
+          ))}
+          <details
+            onToggle={(e) => {
+              if (e.currentTarget.open && !licenses) void notices()
+            }}
+          >
+            <summary>Лицензии компонентов</summary>
+            <pre>{licenses}</pre>
+          </details>
+        </>
+      )}
+      {tab === 'Звук' && (
+        <>
+          <Field name="Режим обработки">
+            <select
+              value={prefs.performance}
+              onChange={(e) =>
+                set({
+                  performance: e.target.value,
+                  maxMB: ({ eco: 512, balanced: 1024, quality: 2048 } as Record<string, number>)[
+                    e.target.value
+                  ],
+                })
+              }
+            >
+              <option value="eco">Экономичный</option>
+              <option value="balanced">Сбалансированный</option>
+              <option value="quality">Максимальное качество</option>
+            </select>
+          </Field>
+          <Field name="Лимит PCM на дорожку">
+            <select value={prefs.maxMB} onChange={(e) => set({ maxMB: Number(e.target.value) })}>
+              {[256, 512, 1024, 2048].map((n) => (
+                <option key={n} value={n}>
+                  {n} МБ
+                </option>
+              ))}
+            </select>
+          </Field>
+          <p>
+            Лимит относится к декодированному аудио одной дорожки. Режим также меняет частоту
+            обновления курсора. Basic Pitch работает на CPU при любом режиме.
+          </p>
+          {desktop && (
+            <Field name="Кэш распознавания">
+              <input
+                type="checkbox"
+                checked={prefs.cache}
+                onChange={() => set({ cache: !prefs.cache })}
+              />
+            </Field>
+          )}
+        </>
+      )}
+      {tab === 'Модели' && (
+        <>
+          <div className="row">
+            <i className="status-dot" />
+            <h3>Basic Pitch</h3>
+            <div className="grow" />
+            <small>Установлена</small>
+          </div>
+          <p>
+            Распознаёт ноты и аккорды в записи одного инструмента. При анализе микса партии могут
+            смешаться. Ударные не поддерживаются.
+          </p>
+          <Field name="Версия">ICASSP 2022 · ONNX</Field>
+          <Field name="Размер">{bytes(230444)}</Field>
+          <Field name="Устройство">CPU · WASM SIMD</Field>
+          <Field name="Видеопамять">Не требуется</Field>
+          <Field name="Оперативная память">Зависит от записи</Field>
+          <Field name="Источник">Spotify · Apache 2.0</Field>
+          <p>
+            Встроена в приложение и обновляется вместе с ним. После установки запись обрабатывается
+            без подключения к сети.
+          </p>
+          <button className="quiet" onClick={verify}>
+            <ShieldCheck />
+            Проверить целостность
+          </button>
+        </>
+      )}
+      {tab === 'Диски' &&
+        (desktop ? (
+          <>
+            {storage &&
+              (['models', 'cache', 'projects'] as const).map((k) => (
+                <div className="stack" key={k}>
+                  <div className="row">
+                    <h3>
+                      {
+                        {
+                          models: 'Дополнительные модели',
+                          cache: 'Кэш анализа',
+                          projects: 'Проекты',
+                        }[k]
+                      }
+                    </h3>
+                    <div className="grow" />
+                    <Tool
+                      disabled={busy}
+                      label="Выбрать папку"
+                      onClick={() => run(() => chooseStorage(k))}
+                    >
+                      <FolderOpen />
+                    </Tool>
+                  </div>
+                  <p style={{ overflowWrap: 'anywhere' }}>
+                    {storage[k].path || 'Папка не выбрана'}
+                  </p>
+                  <small>
+                    Занято {bytes(storage[k].usedBytes)} · свободно {bytes(storage[k].freeBytes)}
+                  </small>
+                </div>
+              ))}
+            {busy && <p>Проверка хранилища…</p>}
+            {storage && (
+              <button
+                className="quiet"
+                disabled={busy || !storage.cache.usedBytes}
+                onClick={() => run(clearCache)}
+              >
+                Очистить кэш анализа
+              </button>
+            )}
+            <p>
+              Папка проектов используется при сохранении файлов. Копии для восстановления хранятся
+              отдельно в профиле WebView2.
+            </p>
+          </>
+        ) : (
+          <p>
+            Выбор дисков доступен в приложении Windows. В браузере проекты сохраняются в локальном
+            хранилище этого сайта.
+          </p>
+        ))}
+      {tab === 'Клавиши' && (
+        <>
+          {Object.entries(shortcuts).map(([action, [, description]]) => (
+            <Field key={action} name={description}>
+              <button className="quiet" onClick={() => bind(action as Action)}>
+                {binding === action ? 'Нажмите клавиши…' : prefs.keys[action as Action]}
+              </button>
+            </Field>
+          ))}
+          <button
+            onClick={() => {
+              set({ keys: defaultKeys })
+              bind(undefined)
+            }}
+          >
+            Восстановить сочетания
+          </button>
+        </>
+      )}
+      {message && <p role="status">{message}</p>}
+    </Modal>
+  )
+}

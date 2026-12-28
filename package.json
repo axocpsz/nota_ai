@@ -19,6 +19,7 @@
   "dependencies": {
     "@audio/decode-aiff": "^1.3.1",
     "@audio/encode-flac": "^1.4.4",
+    "@fontsource/bravura": "^6.0.0",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-fs": "^2.8.0",
