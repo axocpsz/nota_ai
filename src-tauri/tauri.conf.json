@@ -1,0 +1,53 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Nota",
+  "version": "0.1.0",
+  "identifier": "io.github.axocpsz.nota",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Nota",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 720,
+        "minHeight": 360,
+        "preventOverflow": true,
+        "center": true,
+        "backgroundColor": "#0B0B0B",
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "capabilities": ["main"],
+      "csp": "default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data: blob:; media-src 'self' blob:",
+      "devCsp": "default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ws://localhost:5173 ipc: http://ipc.localhost; img-src 'self' data: blob:; media-src 'self' blob:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Nota",
+    "category": "Music",
+    "shortDescription": "Локальная транскрипция музыки",
+    "icon": ["../assets/branding/icon.png", "../assets/branding/icon.ico"],
+    "windows": {
+      "webviewInstallMode": { "type": "offlineInstaller", "silent": true },
+      "nsis": {
+        "installMode": "currentUser",
+        "headerImage": "../assets/branding/nsis-header.bmp",
+        "sidebarImage": "../assets/branding/nsis-sidebar.bmp",
+        "installerIcon": "../assets/branding/setup.ico",
+        "uninstallerIcon": "../assets/branding/setup.ico",
+        "languages": ["Russian"],
+        "displayLanguageSelector": false
+      }
+    }
+  }
+}

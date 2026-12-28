@@ -1,7 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { open, save } from '@tauri-apps/plugin-dialog'
-import { readFile, writeFile } from '@tauri-apps/plugin-fs'
+import { readFile } from '@tauri-apps/plugin-fs'
 export const desktop = isTauri()
 export const audioTypes = ['wav', 'mp3', 'flac', 'ogg', 'm4a', 'aac', 'aiff', 'aif']
 export const extensions = [...audioTypes, 'nota']
@@ -57,7 +57,18 @@ export async function saveFile(
         filters: [{ name: ext.toUpperCase(), extensions: [ext] }],
       }))
     if (!path) return
-    await writeFile(path, new Uint8Array(await data.arrayBuffer()))
+    const token = await invoke<string>('begin_project_save', { path, size: data.size })
+    try {
+      const block = 4 * 1024 * 1024
+      for (let offset = 0; offset < data.size; offset += block) {
+        const chunk = new Uint8Array(await data.slice(offset, offset + block).arrayBuffer())
+        await invoke('write_project_chunk', chunk, { headers: { token } })
+      }
+      await invoke('finish_project_save', { token })
+    } catch (error) {
+      await invoke('abort_project_save', { token }).catch(() => undefined)
+      throw error
+    }
     return path
   }
   const a = document.createElement('a')
