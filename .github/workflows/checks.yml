@@ -1,0 +1,43 @@
+name: Fast checks
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main, 'feat/**', 'fix/**']
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check -- --no-error-on-unmatched-pattern
+      - run: node --check docs/ci/smoke.mjs
+      - run: npm test
+      - run: npm run build
+      - name: Validate Python modules when present
+        if: hashFiles('engine/**/*.py') != ''
+        run: |
+          python3 -m compileall -q engine
+          if [[ -d engine/tests ]]; then
+            python3 -m unittest discover -s engine/tests
+          fi
+      - name: Test storage without a desktop environment
+        working-directory: src-tauri
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          cargo +stable fmt --all --check
+          cargo +stable clippy -p nota-storage --locked --all-targets -- -D warnings
+          cargo +stable test -p nota-storage --locked

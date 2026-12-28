@@ -1,7 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { open, save } from '@tauri-apps/plugin-dialog'
-import { readFile } from '@tauri-apps/plugin-fs'
+import { readFile, stat } from '@tauri-apps/plugin-fs'
 export const desktop = isTauri()
 export const audioTypes = ['wav', 'mp3', 'flac', 'ogg', 'm4a', 'aac', 'aiff', 'aif']
 export const extensions = [...audioTypes, 'nota']
@@ -20,7 +20,7 @@ export async function fullScreen() {
     ? document.exitFullscreen()
     : document.documentElement.requestFullscreen()
 }
-export async function openFile(onlyAudio = false): Promise<File | null> {
+export async function openFile(onlyAudio = false, maxMB = 1024): Promise<File | null> {
   const types = onlyAudio ? audioTypes : extensions
   if (desktop) {
     const path = await open({
@@ -28,6 +28,11 @@ export async function openFile(onlyAudio = false): Promise<File | null> {
       directory: false,
       filters: [{ name: 'Nota', extensions: types }],
     })
+    if (
+      path &&
+      (await stat(path)).size > (path.toLowerCase().endsWith('.nota') ? 2048 : maxMB) * 1024 ** 2
+    )
+      throw new Error('Файл превышает лимит памяти')
     return path
       ? new File([new Uint8Array(await readFile(path))], path.split(/[\\/]/).pop()!)
       : null

@@ -1,0 +1,141 @@
+import { useState } from 'react'
+import { zipSync, strToU8 } from 'fflate'
+import { getEnd, type Project } from '../core/model'
+import { cutProject } from '../core/session'
+import { midi, musicXml, tabs, type ScoreView } from '../music'
+import { flac, wav, type Clips } from '../services/audio'
+import { saveFile } from '../services/files'
+import { renderMix, type SourceMode } from '../services/transport'
+import { Field, Modal } from './ui'
+import type { Region } from './Audio'
+const formats = {
+  mid: 'MIDI Type 1',
+  smf: 'MIDI Type 0',
+  musicxml: 'MusicXML',
+  mxl: 'MXL',
+  txt: 'Табулатура TXT',
+  json: 'JSON',
+  wav: 'WAV',
+  flac: 'FLAC',
+}
+type Format = keyof typeof formats
+export function Export({
+  project,
+  clips,
+  index,
+  region,
+  mode,
+  close,
+}: {
+  project: Project
+  clips: Clips
+  index: number
+  region?: Region
+  mode: SourceMode
+  close: () => void
+}) {
+  const [format, select] = useState<Format>('mid')
+  const [single, solo] = useState(false)
+  const [range, limit] = useState(!!region)
+  const [score, view] = useState<ScoreView>('score')
+  const [source, listen] = useState(mode)
+  const [busy, wait] = useState(false),
+    [error, tell] = useState('')
+  const isAudio = format === 'wav' || format === 'flac'
+  async function run() {
+    wait(true)
+    tell('')
+    try {
+      const mix = single
+        ? { ...project, tracks: [{ ...project.tracks[index], mute: false, solo: true }] }
+        : project
+      const end = mix.tracks.reduce(
+        (d, t) => Math.max(d, clips.get(t.audioId ?? '')?.buffer.duration ?? 0),
+        getEnd(mix),
+      )
+      const [a, b] = range && region ? region : [0, end]
+      const p = range && region ? cutProject(mix, a, b) : mix
+      if (!isAudio && format !== 'json' && !p.tracks.some((t) => t.notes.length))
+        throw new Error('В выбранном диапазоне нет нот')
+      let file: Blob
+      if (isAudio) {
+        const pcm = await renderMix(mix, clips, source, a, b)
+        file = format === 'wav' ? wav(pcm) : await flac(pcm)
+      } else if (format === 'mid' || format === 'smf')
+        file = new Blob([new Uint8Array(midi(p, format === 'mid' ? 1 : 0))])
+      else if (format === 'txt') file = new Blob([tabs(p)])
+      else if (format === 'json') file = new Blob([JSON.stringify(p, null, 2)])
+      else {
+        const xml = musicXml(p, score)
+        file =
+          format === 'mxl'
+            ? new Blob([
+                new Uint8Array(
+                  zipSync({
+                    'META-INF/container.xml': strToU8(
+                      '<?xml version="1.0" encoding="UTF-8"?><container><rootfiles><rootfile full-path="score.musicxml" media-type="application/vnd.recordare.musicxml+xml"/></rootfiles></container>',
+                    ),
+                    'score.musicxml': strToU8(xml),
+                  }),
+                ),
+              ])
+            : new Blob([xml])
+      }
+      if (await saveFile(file, project.title + '.' + (format === 'smf' ? 'mid' : format))) close()
+    } catch (e) {
+      tell(e instanceof Error ? e.message : String(e))
+    } finally {
+      wait(false)
+    }
+  }
+  return (
+    <Modal title="Экспорт" close={busy ? undefined : close}>
+      <Field name="Формат">
+        <select value={format} onChange={(e) => select(e.target.value as Format)}>
+          {Object.entries(formats).map(([v, n]) => (
+            <option key={v} value={v}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field name="Дорожки">
+        <select value={single ? 'one' : 'all'} onChange={(e) => solo(e.target.value === 'one')}>
+          <option value="all">Весь проект</option>
+          <option value="one">{project.tracks[index].name}</option>
+        </select>
+      </Field>
+      {region && (
+        <Field name="Только выделенный фрагмент">
+          <input type="checkbox" checked={range} onChange={() => limit(!range)} />
+        </Field>
+      )}
+      {(format === 'mxl' || format === 'musicxml') && (
+        <Field name="Партитура">
+          <select value={score} onChange={(e) => view(e.target.value as ScoreView)}>
+            <option value="score">Ноты</option>
+            <option value="tabs">Табы</option>
+            <option value="combined">Ноты и табы</option>
+          </select>
+        </Field>
+      )}
+      {isAudio && (
+        <Field name="Источник">
+          <select value={source} onChange={(e) => listen(e.target.value as SourceMode)}>
+            <option value="original">Оригинал</option>
+            <option value="notes">Синтез</option>
+            <option value="both">Вместе</option>
+          </select>
+        </Field>
+      )}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      <button className="primary" disabled={busy} onClick={run}>
+        {busy ? 'Подготовка…' : 'Экспортировать'}
+      </button>
+    </Modal>
+  )
+}

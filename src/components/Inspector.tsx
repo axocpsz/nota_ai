@@ -1,0 +1,289 @@
+import { useMemo } from 'react'
+import { RotateCcw, Trash2 } from 'lucide-react'
+import { note, label, pitches, type Guitar, type Note } from '../core/model'
+import { useSession } from '../core/session'
+import { tunings, positions } from '../music'
+import { Field, Num, Range, Tool } from './ui'
+const techniques = [
+  'Bend',
+  'Release',
+  'Slide',
+  'Hammer-on',
+  'Pull-off',
+  'Vibrato',
+  'Palm mute',
+  'Harmonics',
+  'Tapping',
+]
+export function Inspector({
+  time,
+  step,
+  strength,
+  setStrength,
+}: {
+  time: number
+  step: number
+  strength: number
+  setStrength: (n: number) => void
+}) {
+  const { project, index, selected, apply, edit, update, commit } = useSession()
+  const track = project.tracks[index],
+    g = track.guitar
+  const chosen = useMemo(() => new Set(selected), [selected])
+  const n = useMemo(() => track.notes.find((v) => chosen.has(v.id)), [track.notes, chosen])
+  const patch = (part: Partial<Note>, all = false) =>
+    edit(
+      track.notes.map((v) => (v.id === n?.id || (all && chosen.has(v.id)) ? { ...v, ...part } : v)),
+    )
+  const configure = (part: Partial<Guitar>) =>
+    update({ guitar: { ...g, ...part }, notes: track.notes.map((n) => ({ ...n, pinned: false })) })
+  const preset = Object.keys(tunings).find((k) => tunings[k].join() === g.tuning.join())
+  const options = n
+    ? positions(n, g).filter(
+        (p) =>
+          !track.notes.some(
+            (other) =>
+              other.id !== n.id &&
+              other.pinned &&
+              other.string === p.string &&
+              other.start < n.end &&
+              other.end > n.start,
+          ),
+      )
+    : []
+  return (
+    <aside className="inspector">
+      <section>
+        <div className="row">
+          <h3>{selected.length > 1 ? 'Выбрано · ' + selected.length : 'Свойства ноты'}</h3>
+          <div className="grow" />
+          {n && (
+            <Tool label="Удалить ноты" onClick={() => apply('remove', time, step, strength)}>
+              <Trash2 />
+            </Tool>
+          )}
+        </div>
+        {!n ? (
+          <p>Выберите ноту или дважды нажмите на сетку для добавления.</p>
+        ) : (
+          <>
+            <div className="row note-name">
+              <strong>{label(n.pitch)}</strong>
+              <small>{n.frequency.toFixed(1)} Гц</small>
+            </div>
+            <Field name="MIDI">
+              <Num
+                label="Высота MIDI"
+                max={127}
+                value={n.pitch}
+                onChange={(pitch) => patch({ pitch, pinned: false })}
+              />
+            </Field>
+            <Field name="Начало, с">
+              <Num
+                label="Начало"
+                value={+n.start.toFixed(3)}
+                max={86399}
+                step={0.001}
+                onChange={(start) => patch({ start, end: start + n.duration })}
+              />
+            </Field>
+            <Field name="Длина, с">
+              <Num
+                label="Длительность"
+                value={+n.duration.toFixed(3)}
+                min={0.01}
+                max={86400 - n.start}
+                step={0.001}
+                onChange={(v) => patch({ end: n.start + v })}
+              />
+            </Field>
+            <Field name="Velocity">
+              <Num
+                label="Velocity"
+                min={1}
+                max={127}
+                value={n.velocity}
+                onChange={(velocity) => patch({ velocity }, true)}
+              />
+            </Field>
+            <Field name="Уверенность">
+              <small>
+                {n.confidence === null ? 'Вручную' : Math.round(n.confidence * 100) + ' %'}
+              </small>
+            </Field>
+            <Field name="Струна / лад">
+              <select
+                value={n.pinned ? (n.string ?? '') : ''}
+                onChange={(e) => {
+                  const pos = options.find((p) => p.string === +e.target.value)
+                  patch({ ...pos, pinned: !!pos })
+                }}
+              >
+                <option value="">Авто {n.string ? n.string + ' / ' + n.fret : '—'}</option>
+                {options.map((p) => (
+                  <option key={p.string} value={p.string}>
+                    {p.string} / {p.fret}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field name={'Приём' + (n.tentative ? ' ?' : '')}>
+              <select
+                value={n.technique ?? ''}
+                onChange={(e) =>
+                  patch({ technique: e.target.value || undefined, tentative: false }, true)
+                }
+              >
+                <option value="">Нет</option>
+                {[...new Set([...techniques, ...(n.technique ? [n.technique] : [])])].map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </Field>
+          </>
+        )}
+      </section>
+      <section>
+        <h3>Квантование</h3>
+        <Field name={strength + ' %'}>
+          <Range label="Сила квантования" value={strength} onChange={setStrength} />
+        </Field>
+        <button
+          className="quiet"
+          disabled={!track.notes.length || !step}
+          onClick={() => apply('quantize', time, step, strength)}
+        >
+          Применить {selected.length ? 'к выбору' : 'ко всем'} · Q
+        </button>
+        {!!track.raw.length && (
+          <button
+            onClick={() => {
+              update({ notes: track.raw.map((n) => note(n, track.id)) })
+              useSession.getState().select([])
+            }}
+          >
+            <RotateCcw />
+            Исходные ноты
+          </button>
+        )}
+      </section>
+      <section>
+        <h3>Композиция</h3>
+        <Field name="Тональность">
+          <select value={project.key} onChange={(e) => commit({ ...project, key: e.target.value })}>
+            <option value="">—</option>
+            {pitches
+              .flatMap((p) => [p, p + 'm'])
+              .map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+          </select>
+        </Field>
+        <Field name="Размер">
+          <select
+            value={project.meter}
+            onChange={(e) => commit({ ...project, meter: +e.target.value })}
+          >
+            {Array.from({ length: 16 }, (_, i) => (
+              <option value={i + 1} key={i}>
+                {i + 1}/4
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field name="Инструмент">
+          <select value={track.program} onChange={(e) => update({ program: +e.target.value })}>
+            {Object.entries({
+              0: 'Фортепиано',
+              24: 'Классика',
+              25: 'Акустика',
+              27: 'Электро',
+              30: 'Перегруз',
+              33: 'Бас',
+              40: 'Скрипка',
+              53: 'Вокал',
+              80: 'Синтезатор',
+            }).map(([v, n]) => (
+              <option key={v} value={v}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </section>
+      <section>
+        <h3>Аппликатура</h3>
+        <select
+          aria-label="Строй"
+          value={preset ?? ''}
+          onChange={(e) => configure({ tuning: tunings[e.target.value] })}
+        >
+          <option disabled value="">
+            Свой строй
+          </option>
+          {Object.keys(tunings).map((k) => (
+            <option key={k}>{k}</option>
+          ))}
+        </select>
+        <Field name="Лады">
+          <Num
+            label="Лады"
+            min={Math.max(1, g.capo)}
+            max={36}
+            value={g.frets}
+            onChange={(frets) => configure({ frets })}
+          />
+        </Field>
+        <Field name="Каподастр">
+          <Num
+            label="Каподастр"
+            max={Math.min(24, g.frets)}
+            value={g.capo}
+            onChange={(capo) => configure({ capo })}
+          />
+        </Field>
+        <Field name="Растяжка">
+          <Num
+            label="Растяжка"
+            max={24}
+            value={g.stretch}
+            onChange={(stretch) => configure({ stretch })}
+          />
+        </Field>
+        <Field name="Позиция">
+          <Num
+            label="Позиция"
+            max={36}
+            value={g.position}
+            onChange={(position) => configure({ position })}
+          />
+        </Field>
+        <Field name="Открытые струны">
+          <input
+            type="checkbox"
+            checked={g.preferOpen}
+            onChange={(e) => configure({ preferOpen: e.target.checked })}
+          />
+        </Field>
+        <details>
+          <summary>Свой строй</summary>
+          <div className="stack">
+            {g.tuning.map((p, i) => (
+              <Field key={i} name={g.tuning.length - i + ' · ' + label(p)}>
+                <Num
+                  label={'Струна ' + (g.tuning.length - i)}
+                  value={p}
+                  max={127}
+                  onChange={(value) =>
+                    configure({ tuning: g.tuning.map((v, j) => (i === j ? value : v)) })
+                  }
+                />
+              </Field>
+            ))}
+          </div>
+        </details>
+      </section>
+    </aside>
+  )
+}

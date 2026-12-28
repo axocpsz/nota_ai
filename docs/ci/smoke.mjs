@@ -1,0 +1,62 @@
+// The debug connection exists only in this CI subprocess and is bound to loopback.
+import { spawn } from 'node:child_process'
+import { mkdtemp } from 'node:fs/promises'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { chromium } from '@playwright/test'
+
+const server = createServer()
+await new Promise((resolve, reject) => server.on('error', reject).listen(0, '127.0.0.1', resolve))
+const port = server.address().port
+await new Promise((resolve) => server.close(resolve))
+const profile = await mkdtemp(join(tmpdir(), 'nota-webview-'))
+const proc = spawn(process.argv[2], [], {
+  cwd: profile,
+  env: {
+    ...process.env,
+    WEBVIEW2_USER_DATA_FOLDER: profile,
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-address=127.0.0.1 --remote-debugging-port=${port}`,
+  },
+  stdio: 'inherit',
+})
+const address = `http://127.0.0.1:${port}`
+let browser
+try {
+  const deadline = Date.now() + 60000
+  while (Date.now() < deadline) {
+    if (proc.exitCode !== null) throw new Error(`Nota exited with code ${proc.exitCode}`)
+    const targets = await fetch(address + '/json/list', { signal: AbortSignal.timeout(2000) })
+      .then((response) => response.json())
+      .catch(() => [])
+    if (
+      targets.some((target) => target.type === 'page' && target.url.includes('tauri.localhost'))
+    ) {
+      browser = await chromium.connectOverCDP(address, { timeout: 10000 })
+      break
+    }
+    await delay(250)
+  }
+  if (!browser) throw new Error('No Tauri page appeared in the WebView2 process')
+  const page = browser
+    .contexts()
+    .flatMap((ctx) => ctx.pages())
+    .find((p) => p.url().includes('tauri.localhost'))
+  if (!page) throw new Error('Nota WebView2 target was lost')
+  page.setDefaultTimeout(15000)
+  page.on('pageerror', (e) => console.error(e.message))
+  await page.getByRole('button', { name: 'Модели', exact: true }).click()
+  await page.getByRole('button', { name: 'Проверить целостность' }).click()
+  await page.getByText('SHA-256 совпадает', { exact: false }).waitFor()
+  await page.getByRole('button', { name: 'Закрыть', exact: true }).click()
+  await page.getByRole('button', { name: 'Новый проект', exact: true }).click()
+  await page.locator('.nt-scroll[aria-label="Piano Roll"]').waitFor()
+  await page.getByRole('button', { name: 'Табы', exact: true }).click()
+  await page.locator('.nt-scroll[aria-label="Табулатура"]').waitFor()
+  if (proc.exitCode !== null) throw new Error('Nota terminated during smoke test')
+  console.log('Portable Nota opened in WebView2, model verified and editors switched.')
+} finally {
+  await browser?.close().catch(() => {})
+  if (proc.exitCode === null) proc.kill()
+}

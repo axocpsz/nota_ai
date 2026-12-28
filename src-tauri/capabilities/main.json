@@ -8,6 +8,7 @@
     "core:window:allow-set-fullscreen",
     "dialog:allow-open",
     "dialog:allow-save",
+    "fs:allow-stat",
     "fs:allow-read-file"
   ]
 }
