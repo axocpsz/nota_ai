@@ -9,6 +9,9 @@ export type Detection = {
   end: number
   velocity: number
   confidence: number | null
+  pitchBends?: { time: number; semitones: number }[]
+  technique?: string
+  tentative?: boolean
 }
 export type Note = Detection & {
   id: string
@@ -20,8 +23,6 @@ export type Note = Detection & {
   string?: number
   fret?: number
   pinned?: boolean
-  technique?: string
-  tentative?: boolean
 }
 export type Guitar = {
   tuning: number[]
