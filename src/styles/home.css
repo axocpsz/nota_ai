@@ -239,7 +239,7 @@ button.cassette:active:not(:disabled) {
   }
   button.cassette {
     position: absolute;
-    right: -5%;
+    right: 3%;
   }
   .home footer {
     font-size: 10px;

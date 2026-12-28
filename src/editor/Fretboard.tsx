@@ -160,7 +160,11 @@ export default function Fretboard({
                           <circle
                             r={9.8}
                             fill={
-                              lit ? 'var(--accent)' : selectedPos ? 'var(--text)' : 'var(--raised)'
+                              lit
+                                ? 'var(--nt-active)'
+                                : selectedPos
+                                  ? 'var(--text)'
+                                  : 'var(--raised)'
                             }
                             stroke={alt ? 'var(--muted)' : undefined}
                           />

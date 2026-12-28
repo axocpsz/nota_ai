@@ -328,3 +328,12 @@
     opacity: 0;
   }
 }
+.workspace-bar .segments button {
+  flex: 0 0 auto;
+  padding-inline: 12px;
+}
+@media (max-width: 880px) {
+  .workspace-bar .segments button {
+    padding-inline: 8px;
+  }
+}

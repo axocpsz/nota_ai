@@ -108,7 +108,7 @@ export function Tab({ notes, x, zoom, height, guitar, selected, active }: Notati
               width={20}
               height={20}
               rx={4}
-              fill={lit ? 'var(--accent)' : 'var(--panel)'}
+              fill={lit ? 'var(--nt-active)' : 'var(--panel)'}
             />
             <text
               x="0"
@@ -236,8 +236,14 @@ function measureGroups(notes: Note[], start: number, end: number, key: string) {
     previousDegree = -Infinity,
     offset = 0
   for (const n of notes) {
-    if (n.start >= end || n.end <= start) continue
-    const t = Math.max(n.start, start)
+    // Hide near-zero tied fragments at a bar line without modifying performance timing.
+    const tolerance = Math.min(0.02, n.duration / 3)
+    const boundary = (v: number) =>
+      Math.abs(v - start) < tolerance ? start : Math.abs(v - end) < tolerance ? end : v
+    const from = boundary(n.start),
+      until = boundary(n.end)
+    if (from >= end || until <= start) continue
+    const t = Math.max(from, start)
     const chord = t - previous < 0.025
     const { degree, alter } = spelling(n.pitch, key)
     const changed = (accidentals.get(degree) ?? defaults[degree % 7]) !== alter
@@ -246,9 +252,9 @@ function measureGroups(notes: Note[], start: number, end: number, key: string) {
     parts.push({
       n,
       start: t,
-      end: Math.min(end, n.end),
-      head: n.start >= start,
-      tail: n.end <= end,
+      end: Math.min(end, until),
+      head: from >= start,
+      tail: until <= end,
       chord,
       offset,
       alter: changed ? alter : undefined,

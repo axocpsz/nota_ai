@@ -14,6 +14,7 @@ const formats = {
   musicxml: 'MusicXML',
   mxl: 'MXL',
   txt: 'Табулатура TXT',
+  pdf: 'PDF · A4',
   json: 'JSON',
   wav: 'WAV',
   flac: 'FLAC',
@@ -63,6 +64,8 @@ export function Export({
         file = format === 'wav' ? wav(pcm) : await flac(pcm)
       } else if (format === 'mid' || format === 'smf')
         file = new Blob([new Uint8Array(midi(p, format === 'mid' ? 1 : 0))])
+      else if (format === 'pdf')
+        file = await (await import('../services/pdf')).makePdf(musicXml(p, score), p.title)
       else if (format === 'txt') file = new Blob([tabs(p)])
       else if (format === 'json') file = new Blob([JSON.stringify(p, null, 2)])
       else {
@@ -110,7 +113,7 @@ export function Export({
           <input type="checkbox" checked={range} onChange={() => limit(!range)} />
         </Field>
       )}
-      {(format === 'mxl' || format === 'musicxml') && (
+      {(format === 'mxl' || format === 'musicxml' || format === 'pdf') && (
         <Field name="Партитура">
           <select value={score} onChange={(e) => view(e.target.value as ScoreView)}>
             <option value="score">Ноты</option>

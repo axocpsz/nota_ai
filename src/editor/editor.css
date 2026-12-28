@@ -1,6 +1,7 @@
 .nt-editor {
   --nt-key: #d8d8d3;
   --nt-accent-ink: #fff;
+  --nt-active: #d71921;
   --nt-black: color-mix(in srgb, var(--panel), var(--bg) 72%);
   display: flex;
   flex-direction: column;
@@ -21,6 +22,7 @@
 }
 [data-mono='true'] .nt-editor {
   --nt-accent-ink: var(--bg);
+  --nt-active: var(--text);
 }
 .nt-editor.nt-vertical {
   flex-direction: row;

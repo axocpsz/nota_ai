@@ -48,7 +48,7 @@ export function Keys({ height, top, keyName, active }: PianoProps) {
           className="nt-key-hint"
           width={black ? KEYS - 16 : KEYS}
           height={ROW - 1}
-          fill="var(--accent)"
+          fill="var(--nt-active)"
           opacity={lit ? 1 : 0}
         />
         {isInScale(p, keyName) && (
@@ -124,7 +124,7 @@ export function Blocks({
           width={width}
           height={ROW - 3}
           rx="3"
-          fill={ghost ? 'var(--muted)' : lit ? 'var(--accent)' : 'var(--text)'}
+          fill={ghost ? 'var(--muted)' : lit ? 'var(--nt-active)' : 'var(--text)'}
           opacity={lit ? 1 : weak ? 0.7 : 0.93}
           stroke={lit ? 'var(--text)' : undefined}
         />
