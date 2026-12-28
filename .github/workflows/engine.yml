@@ -1,0 +1,44 @@
+name: Optional separation engine
+on:
+  workflow_dispatch:
+    inputs:
+      backend:
+        description: PyTorch package
+        type: choice
+        options: [cpu, cu126]
+        default: cpu
+  pull_request:
+    paths:
+      - 'engine/python/**'
+      - '.github/workflows/engine.yml'
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      BACKEND: ${{ inputs.backend || 'cpu' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - run: python -m pip install --no-cache-dir -r "engine/python/requirements-$env:BACKEND.txt"
+      - run: python -m unittest discover -s engine/tests
+      - run: python engine/python/build.py
+      - name: Confirm no weights are included
+        shell: pwsh
+        run: |
+          if (Get-ChildItem dist/nota-engine -Recurse -Filter *.th) { throw 'Model weights in engine package' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Nota-Engine-${{ env.BACKEND }}-x64
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
