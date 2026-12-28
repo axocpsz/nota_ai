@@ -1,0 +1,53 @@
+name: Windows x64
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: rustup component add clippy rustfmt
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+      - run: cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - run: npm run tauri build -- --bundles nsis
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory artifacts
+          Copy-Item src-tauri/target/release/bundle/nsis/*.exe artifacts/Nota-Setup-x64.exe
+          Compress-Archive src-tauri/target/release/nota.exe artifacts/Nota-Portable-x64.zip
+          Get-FileHash artifacts/* | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Out-File artifacts/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nota-Windows-x64
+          path: artifacts/
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Nota-Windows-x64
+          path: artifacts
+      - run: gh release create "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --draft
+        env:
+          GH_TOKEN: ${{ github.token }}
