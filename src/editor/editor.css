@@ -1,0 +1,132 @@
+.nt-editor {
+  --nt-key: #d8d8d3;
+  --nt-accent-ink: #fff;
+  --nt-active: #d71921;
+  --nt-black: color-mix(in srgb, var(--panel), var(--bg) 72%);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--text);
+  font: 12px var(--mono);
+  user-select: none;
+}
+[data-theme='light'] .nt-editor {
+  --nt-black: color-mix(in srgb, var(--panel), var(--raised) 70%);
+  --nt-key: #f6f6f2;
+}
+[data-mono='true'] .nt-editor {
+  --nt-accent-ink: var(--bg);
+  --nt-active: var(--text);
+}
+.nt-editor.nt-vertical {
+  flex-direction: row;
+}
+.nt-scroll {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.nt-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.nt-extent {
+  position: relative;
+}
+.nt-work {
+  position: sticky;
+  top: 0;
+  left: 0;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+.nt-work text {
+  pointer-events: none;
+}
+.nt-smufl {
+  font-family: Bravura;
+  letter-spacing: normal;
+}
+.nt-key,
+.nt-ruler,
+.nt-clef,
+.nt-stop {
+  cursor: pointer;
+}
+.nt-key:hover .nt-key-hint {
+  opacity: 0.55;
+}
+.nt-ghost {
+  opacity: 0.28;
+  pointer-events: none;
+}
+.nt-block,
+.nt-tab,
+.nt-score-note {
+  cursor: grab;
+}
+.nt-block:active,
+.nt-tab:active,
+.nt-score-note:active {
+  cursor: grabbing;
+}
+.nt-block:hover rect:first-of-type,
+.nt-tab:hover rect,
+.nt-score-note:hover rect {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
+.nt-resize {
+  cursor: ew-resize;
+}
+.nt-velocity {
+  cursor: ns-resize;
+}
+.nt-velocity:hover {
+  fill: var(--accent);
+}
+.nt-neck {
+  flex: 0 0 auto;
+  overflow: auto;
+  max-height: 42%;
+  min-height: 0;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  padding: 10px 12px;
+}
+.nt-neck > svg {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+}
+.nt-neck.nt-neck-vertical {
+  max-width: 38%;
+  max-height: 100%;
+  border-top: 0;
+  border-left: 1px solid var(--line);
+}
+.nt-neck.nt-neck-vertical > svg {
+  width: 160px;
+  height: 100%;
+  max-height: none;
+}
+.nt-stop-hover {
+  opacity: 0;
+}
+.nt-stop:hover .nt-stop-hover {
+  opacity: 1;
+}
+.nt-fret-num {
+  text-anchor: middle;
+  fill: var(--muted);
+  font-size: 11px;
+}

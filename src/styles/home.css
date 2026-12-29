@@ -1,0 +1,254 @@
+.home {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.home nav,
+.home footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 clamp(20px, 3vw, 64px);
+  flex-shrink: 0;
+}
+.home nav {
+  height: 68px;
+  border-bottom: 1px solid var(--line);
+}
+.home nav b {
+  letter-spacing: 0.13em;
+  margin-left: -10px;
+  font-size: 15px;
+}
+.home nav .caption {
+  font-family: inherit;
+  font-size: 13px;
+}
+.home footer {
+  margin-top: auto;
+  height: 44px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+.home footer span,
+.models-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.home-inner {
+  width: min(90%, 1440px);
+  margin: clamp(18px, 4.2vh, 64px) auto;
+}
+.deck {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--panel);
+  border-radius: 28px;
+  overflow: hidden;
+  padding: clamp(32px, 5vh, 80px) 5.6%;
+  min-height: clamp(340px, 48vh, 640px);
+}
+.deck:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle, var(--line) 1.1px, transparent 1.35px) center / 14px 14px;
+  mask-image: linear-gradient(90deg, transparent 23%, black 68%);
+}
+.deck-info {
+  flex: 1;
+  z-index: 1;
+}
+.wordmark,
+.wordmark img {
+  width: min(29vw, 420px);
+}
+.deck h1 {
+  font-size: clamp(19px, 1.88vw, 32px);
+  letter-spacing: -0.045em;
+  line-height: 1.25;
+  font-weight: 450;
+  margin-top: 22px;
+}
+.deck-actions {
+  display: flex;
+  gap: 10px;
+  margin: clamp(22px, 4.2vh, 52px) 0 15px;
+}
+.deck-actions button {
+  height: 46px;
+  font-size: 14px;
+}
+.drop-copy {
+  font-size: 13px;
+}
+button.cassette {
+  width: 49%;
+  padding: 0;
+  transform: rotate(-7deg);
+  transition: transform 0.24s;
+  background: none !important;
+  filter: drop-shadow(0 22px 19px #0004);
+}
+button.cassette:hover:not(:disabled) {
+  transform: rotate(-4deg) translateY(-2px);
+}
+button.cassette:active:not(:disabled) {
+  transform: rotate(-4deg) scale(0.98);
+}
+.cassette img {
+  width: 100%;
+  display: block;
+}
+.recent {
+  margin-top: clamp(24px, 4.2vh, 56px);
+}
+.recent header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.recent h2 {
+  font-size: clamp(18px, 1.5vw, 25px);
+}
+.counter {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--raised);
+}
+.text-button {
+  color: var(--muted);
+  font-size: 13px;
+}
+.first-run {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  padding: clamp(20px, 3vh, 44px) 0;
+}
+.first-run p {
+  margin-top: 4px;
+}
+.mini-wave {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  height: 48px;
+}
+.mini-wave i {
+  display: block;
+  width: 2px;
+  background: var(--muted);
+  border-radius: 4px;
+  animation: pulse 0.6s ease-out;
+}
+@keyframes pulse {
+  from {
+    transform: scaleY(0.1);
+  }
+}
+.recent-row,
+.recent-row button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.recent-row {
+  border-bottom: 1px solid var(--line);
+}
+.recent-row button:first-child {
+  flex: 1;
+  padding: 20px 12px;
+  justify-content: start;
+}
+.recent-row b {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.recent-row time {
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+@media (max-height: 780px) {
+  .home nav {
+    height: 56px;
+  }
+  .home-inner {
+    margin: 20px auto;
+  }
+  .deck {
+    padding-block: 26px;
+    min-height: 320px;
+  }
+  .cassette img {
+    max-height: 36vh;
+  }
+  .recent {
+    margin-top: 22px;
+  }
+  .first-run {
+    padding: 18px 0;
+  }
+}
+@media (max-width: 980px) {
+  .deck {
+    padding-inline: 4%;
+  }
+  .deck-actions button {
+    padding-inline: 13px;
+    height: 40px;
+    font-size: 13px;
+  }
+  button.cassette {
+    width: 43%;
+  }
+  .drop-copy {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .home nav .caption,
+  .home nav .nav-rule,
+  .recent-row small,
+  .home footer .nav-rule {
+    display: none;
+  }
+  .deck {
+    padding: 26px;
+    min-height: 260px;
+  }
+  .deck-actions {
+    flex-wrap: wrap;
+  }
+  .deck h1 {
+    max-width: 290px;
+  }
+  .deck-info {
+    max-width: 64%;
+  }
+  button.cassette {
+    position: absolute;
+    right: 3%;
+  }
+  .home footer {
+    font-size: 10px;
+    gap: 6px;
+  }
+  .home-inner {
+    width: 94%;
+  }
+  .first-run {
+    gap: 12px;
+  }
+}
