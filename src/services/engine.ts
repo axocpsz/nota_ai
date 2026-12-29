@@ -40,10 +40,6 @@ export async function engine(
 ) {
   const model = prefs.separation
   const profile = prefs.performance === 'eco' ? 'economy' : prefs.performance
-  const progress = new Channel<EngineProgress>()
-  progress.onmessage = (event) => {
-    if (!signal.aborted) report(event)
-  }
   const stopped = () => void cancelEngine().catch(() => {})
   signal.addEventListener('abort', stopped, { once: true })
   const tracks: Track[] = []
@@ -70,6 +66,10 @@ export async function engine(
       }
     }
     signal.throwIfAborted()
+    const progress = new Channel<EngineProgress>()
+    progress.onmessage = (event) => {
+      if (!signal.aborted) report(event)
+    }
     const result = await invoke<Result>('engine_run', {
       action,
       model,

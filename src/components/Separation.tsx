@@ -55,7 +55,7 @@ export function Separation({
     busy(task)
     ask(false)
     fail('')
-    tell('')
+    if (task !== 'list') tell('')
     report(undefined)
     try {
       const result = await engine(task, prefs, report, token.signal, clip)

@@ -5,7 +5,7 @@ import { cutProject } from '../core/session'
 import { midi, musicXml, tabs, type ScoreView } from '../music'
 import { flac, wav, type Clips } from '../services/audio'
 import { saveFile } from '../services/files'
-import { renderMix, type SourceMode } from '../services/transport'
+import { audible, renderMix, type SourceMode } from '../services/transport'
 import { Field, Modal } from './ui'
 import type { Region } from './Audio'
 const formats = {
@@ -36,20 +36,30 @@ export function Export({
   close: () => void
 }) {
   const [format, select] = useState<Format>('mid')
-  const [single, solo] = useState(false)
+  const [scope, setScope] = useState<'one' | 'all' | 'mix'>('mix')
   const [range, limit] = useState(!!region)
   const [score, view] = useState<ScoreView>('score')
   const [source, listen] = useState(mode)
   const [busy, wait] = useState(false),
     [error, tell] = useState('')
   const isAudio = format === 'wav' || format === 'flac'
+  const notation = ['pdf', 'txt', 'mxl', 'musicxml'].includes(format)
+  const tracks =
+    scope === 'one' ? [project.tracks[index]] : scope === 'mix' ? audible(project) : project.tracks
+  const excludeDrums = notation && tracks.some((track) => track.percussion)
+  const selected = excludeDrums ? tracks.filter((track) => !track.percussion) : tracks
   async function run() {
     wait(true)
     tell('')
     try {
-      const mix = single
-        ? { ...project, tracks: [{ ...project.tracks[index], mute: false, solo: true }] }
-        : project
+      if (!selected.length) throw new Error('Нет дорожек для экспорта. Проверьте выбор и микшер.')
+      const mix = {
+        ...project,
+        tracks:
+          isAudio && scope !== 'mix'
+            ? selected.map((track) => ({ ...track, mute: false, solo: false }))
+            : selected,
+      }
       const end = mix.tracks.reduce(
         (d, t) => Math.max(d, clips.get(t.audioId ?? '')?.buffer.duration ?? 0),
         getEnd(mix),
@@ -94,7 +104,16 @@ export function Export({
   return (
     <Modal title="Экспорт" close={busy ? undefined : close}>
       <Field name="Формат">
-        <select value={format} onChange={(e) => select(e.target.value as Format)}>
+        <select
+          value={format}
+          onChange={(e) => {
+            const next = e.target.value as Format
+            if (scope !== 'one' && (format === 'json' || next === 'json'))
+              setScope(next === 'json' ? 'all' : 'mix')
+            select(next)
+            tell('')
+          }}
+        >
           {Object.entries(formats).map(([v, n]) => (
             <option key={v} value={v}>
               {n}
@@ -103,11 +122,21 @@ export function Export({
         </select>
       </Field>
       <Field name="Дорожки">
-        <select value={single ? 'one' : 'all'} onChange={(e) => solo(e.target.value === 'one')}>
+        <select
+          value={scope}
+          onChange={(e) => {
+            setScope(e.target.value as typeof scope)
+            tell('')
+          }}
+        >
+          <option value="mix">По микшеру</option>
           <option value="all">Весь проект</option>
           <option value="one">{project.tracks[index].name}</option>
         </select>
       </Field>
+      {excludeDrums && (
+        <p role="status">Ударные пропущены. Для них доступен экспорт MIDI, аудио и JSON.</p>
+      )}
       {region && (
         <Field name="Только выделенный фрагмент">
           <input type="checkbox" checked={range} onChange={() => limit(!range)} />
