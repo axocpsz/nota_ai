@@ -1,6 +1,6 @@
 {
   "name": "nota-studio",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,7 +14,8 @@
     "tauri": "tauri",
     "predev": "node engine/fetch-model.mjs && node scripts/notices.mjs",
     "prebuild": "node engine/fetch-model.mjs && node scripts/notices.mjs",
-    "pretest": "node engine/fetch-model.mjs",
+    "pretest": "node engine/fetch-model.mjs && node --test scripts/instrument-bank.test.mjs",
+    "benchmark:drive": "node engine/fetch-model.mjs && tsx benchmarks/drive-eval.ts",
     "benchmark": "node engine/fetch-model.mjs && tsx benchmarks/transcription.ts"
   },
   "dependencies": {

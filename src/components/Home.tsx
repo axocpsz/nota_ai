@@ -1,3 +1,4 @@
+import { version } from '../../package.json'
 import {
   ArrowUpRight,
   AudioLines,
@@ -124,8 +125,7 @@ export default function Home({ items, create, open, settings, models, resume, re
         </span>
         <div className="grow" />
         Локальная обработка
-        <span className="nav-rule" />
-        v0.1.0
+        <span className="nav-rule" />v{version}
       </footer>
     </main>
   )
