@@ -7,13 +7,13 @@
 
 Локальная студия для преобразования записи в ноты, гитарные табулатуры и MIDI. В редакторе можно сравнивать оригинал с синтезом, исправлять результат и переносить отдельные партии в DAW. Аудио остаётся на компьютере. Интерфейс на русском языке.
 
-**Ветка 0.1.1 для предварительного тестирования.** [Сборки Windows](https://github.com/axocpsz/nota_ai/actions/workflows/windows.yml) · [Закрытые выпуски](https://github.com/axocpsz/nota_ai/releases) · [Состояние и ограничения](PROGRESS.md)
+**[Скачать предварительную версию 0.1.1](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.1)** · [Сборки Windows](https://github.com/axocpsz/nota_ai/actions/workflows/windows.yml) · [Закрытые выпуски](https://github.com/axocpsz/nota_ai/releases) · [Состояние и ограничения](PROGRESS.md)
 
 ![Рабочая область с распознанными нотами и исходным сигналом](docs/screenshots/piano-roll.png)
 
 ## Установка
 
-1. Войдите в GitHub с доступом к этому репозиторию. Откройте нужный выпуск или успешный запуск Windows x64 в Actions. В Actions скачайте и распакуйте архив **Nota-Windows-x64**. Артефакты хранятся семь дней.
+1. Войдите в GitHub с доступом к этому репозиторию. Откройте раздел Assets в выпуске или успешный запуск Windows x64 в Actions. В Actions скачайте и распакуйте архив **Nota-Windows-x64**. Артефакты хранятся семь дней.
 2. Сравните результат `Get-FileHash .\Nota-Setup-x64.exe -Algorithm SHA256` в PowerShell со строкой в `SHA256SUMS.txt`. Для ZIP подставьте его имя. Сумма проверяет целостность скачивания. Цифровой подписи у предварительной сборки пока нет.
 3. Запустите **Nota-Setup-x64.exe** и выберите каталог установки. Установщик для текущего пользователя включает автономный установщик WebView2. Для запуска без установки распакуйте **Nota-Portable-x64.zip** и откройте `nota.exe`. Для этого варианта нужен Microsoft Edge WebView2 Runtime.
 4. При нехватке места на системном диске укажите папки проектов, кэша и внешних моделей в настройках. Профиль WebView2, автосохранения и часть временных файлов остаются в профиле Windows. Сохраняйте важные проекты отдельными файлами.
@@ -51,6 +51,6 @@
 
 ## Для разработчиков
 
-[Запуск и тесты](DEVELOPMENT.md) · [Архитектура](ARCHITECTURE.md) · [Модели](docs/models/README.md) · [Измерения](docs/BENCHMARKS.md) · [Дизайн-система](docs/design/DESIGN_SYSTEM.md) · [Лицензии графики](assets/ATTRIBUTION.md) · [Дорожная карта](ROADMAP.md) · [История версий](CHANGELOG.md)
+[Проверка на Windows 11 и в FL Studio](docs/ci/WINDOWS11_ACCEPTANCE.md) · [Запуск и тесты](DEVELOPMENT.md) · [Архитектура](ARCHITECTURE.md) · [Модели](docs/models/README.md) · [Измерения](docs/BENCHMARKS.md) · [Дизайн-система](docs/design/DESIGN_SYSTEM.md) · [Лицензии графики](assets/ATTRIBUTION.md) · [Дорожная карта](ROADMAP.md) · [История версий](CHANGELOG.md)
 
 Nota — независимый проект. Визуальные источники приведены в [исследовании](docs/design/REFERENCES.md).
