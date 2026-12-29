@@ -220,13 +220,22 @@ export function ImportAudio({
       {options.mode === 'electric' && (
         <div className="stack">
           <Field name="Компенсация перегруза">
-            <input
-              type="checkbox"
-              checked={options.overdrive}
-              onChange={(e) => patch({ overdrive: e.target.checked })}
-            />
+            <select
+              value={options.overdrive}
+              onChange={(e) => patch({ overdrive: e.target.value as Recognition['overdrive'] })}
+            >
+              <option value="off">Выкл.</option>
+              <option value="auto">Авто</option>
+              <option value="on">Всегда</option>
+            </select>
           </Field>
-          {options.overdrive && (
+          {options.overdrive === 'auto' && (
+            <p>
+              Nota проверит фрагмент целиком и включит компенсацию, если обнаружит перегруженные
+              аккорды.
+            </p>
+          )}
+          {options.overdrive === 'on' && (
             <p>
               Для аккордов с сильным перегрузом. На чистом звуке и одиночных нотах возможны лишние
               срабатывания.

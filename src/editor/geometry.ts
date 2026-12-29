@@ -86,9 +86,7 @@ export function editSelection(
         end,
         pitch: n.pitch + dp,
         ...(dp ? { pinned: false, string: undefined, fret: undefined } : {}),
-        pitchBends: n.pitchBends
-          ?.map((b) => ({ ...b, time: b.time + shift }))
-          .filter((b) => b.time < end),
+        pitchBends: n.pitchBends?.map((b) => ({ ...b, time: b.time + shift })),
       },
       n.trackId,
     )

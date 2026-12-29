@@ -1,3 +1,5 @@
+import { clipBends } from '../core/bends'
+import { preloadBank, sampleVoice } from './soundfont'
 import { drumVoice } from './drumSynth'
 import { frequency, clamp, type Note, type Project, type Track } from '../core/model'
 import type { Clips } from './audio'
@@ -42,21 +44,33 @@ function voice(
   rate = 1,
 ) {
   const ctx = target.context
-  const osc = ctx.createOscillator(),
-    gain = ctx.createGain()
+  const gain = ctx.createGain()
   const pluck = program < 8 || (program >= 24 && program < 40)
-  osc.type =
-    program === -1 ? 'sine' : program >= 40 ? 'sawtooth' : program < 8 ? 'sine' : 'triangle'
-  osc.frequency.value = hz
+  const osc = sampleVoice(ctx, program, hz) ?? ctx.createOscillator()
+  if ('frequency' in osc) {
+    osc.type =
+      program === -1 ? 'sine' : program >= 40 ? 'sawtooth' : program < 8 ? 'sine' : 'triangle'
+    osc.frequency.value = hz
+  }
+  const first = bends?.[0]
+  osc.detune.setValueAtTime(first?.time === offset ? first.semitones * 100 : 0, at)
   for (const bend of bends ?? []) {
     const dt = (bend.time - offset) / rate
-    if (dt >= 0 && dt < duration) osc.detune.linearRampToValueAtTime(bend.semitones * 100, at + dt)
+    if (dt > 0)
+      osc.detune.linearRampToValueAtTime(bend.semitones * 100, at + Math.min(dt, duration))
   }
   gain.gain.setValueAtTime(0, at)
-  gain.gain.linearRampToValueAtTime(level, at + Math.min(0.008, duration / 3))
+  const attack = program === 40 || program === 53 ? 0.035 : pluck ? 0.004 : 0.008
+  gain.gain.linearRampToValueAtTime(level, at + Math.min(attack, duration / 3))
   if (pluck)
     gain.gain.exponentialRampToValueAtTime(
-      Math.max(0.0001, level * Math.exp(-duration * 1.6)),
+      Math.max(
+        0.0001,
+        level *
+          Math.exp(
+            -duration * (program === 25 || program === 24 ? 2.3 : program === 30 ? 0.75 : 1.6),
+          ),
+      ),
       at + duration,
     )
   else gain.gain.setValueAtTime(level, at + duration)
@@ -104,7 +118,7 @@ function tone(
     duration,
     (n.velocity / 127) * 0.22,
     t.program,
-    n.pitchBends,
+    clipBends(n, start, Math.min(n.end, to)),
     start,
     settings.rate,
   )
@@ -118,6 +132,7 @@ export async function renderMix(
 ) {
   if (end <= start || end - start > 1800)
     throw new Error('Для экспорта выберите отрывок до 30 минут')
+  if (mode !== 'original') await preloadBank()
   const ctx = new OfflineAudioContext(2, Math.ceil((end - start) * 44100), 44100)
   const settings = { ...initialPlayback, mode }
   let sound = false
