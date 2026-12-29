@@ -187,7 +187,10 @@ describe('MIDI file compatibility', () => {
     p.tracks[0].notes[0].pitchBends = [{ time: 0.25, semitones: 3 }]
     const events = parseMidi(midi(p, 1)).tracks[1]
     expect(events.filter((e) => e.type === 'noteOn').map((e) => e.channel)).toEqual([0, 1, 1, 0])
-    expect(events.filter((e) => e.type === 'pitchBend').map((e) => e.value)).toEqual([8191, 0])
+    const wheel = events.filter((e) => e.type === 'pitchBend')
+    expect(wheel.every((e) => e.channel === 0)).toBe(true)
+    expect(wheel.length).toBeGreaterThan(2)
+    expect(wheel.slice(-2).map((e) => e.value)).toEqual([8191, 0])
     expect(events.find((e) => e.type === 'controller' && e.controllerType === 6)).toMatchObject({
       value: 3,
     })

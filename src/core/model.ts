@@ -1,3 +1,4 @@
+import { clipBends } from './bends'
 export const pitches = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
 export const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 export const id = () => crypto.randomUUID()
@@ -69,9 +70,7 @@ export function note(n: Detection & Partial<Note>, trackId: string): Note {
     end = clamp(n.end, start + 0.01, 86400)
   return {
     ...n,
-    ...(n.pitchBends
-      ? { pitchBends: n.pitchBends.filter((b) => b.time >= start && b.time < end) }
-      : {}),
+    ...(n.pitchBends ? { pitchBends: clipBends(n, start, end) } : {}),
     id: n.id ?? id(),
     pitch,
     start,

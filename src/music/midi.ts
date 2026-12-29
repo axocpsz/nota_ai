@@ -63,6 +63,49 @@ function lanes(track: Track, tick: (seconds: number) => number): Lane[] {
   return lanes
 }
 
+// MIDI receivers hold controller values between messages, unlike Web Audio's
+// linear ramps. Keep the requested knots for normal curves and add samples at
+// ~15 ms intervals. Limit both source knots and generated points on long notes.
+function wheelEvents(
+  { start, end, note }: Scheduled,
+  range: number,
+  tick: (s: number) => number,
+  status: number,
+  events: Event[],
+) {
+  const points = note.pitchBends
+  if (!points?.length) return
+  const limit = 2048
+  const stride = Math.max(1, Math.ceil((points.length - 1) / (limit - 1)))
+  const spacing = Math.max(tick(0.015), Math.ceil((end - start) / limit))
+  const wheel = new Map<number, number>()
+  let previous = start
+  let value = 8192
+  for (let i = 0; i < points.length; i++) {
+    if (i % stride && i !== points.length - 1) continue
+    const point = points[i]
+    const position = clamp(tick(point.time), start, end - 1)
+    const target = clamp(8192 + Math.round((8192 * point.semitones) / range), 0, 16383)
+    if (target !== value) {
+      for (let t = previous + spacing; t < position; t += spacing)
+        wheel.set(
+          t,
+          Math.round(value + ((target - value) * (t - previous)) / (position - previous)),
+        )
+      wheel.set(position, target)
+    }
+    value = target
+    previous = position
+  }
+  let last = 8192
+  for (const [position, v] of wheel) {
+    if (v === last) continue
+    events.push({ tick: position, order: 4, bytes: [status, v & 127, v >> 7] })
+    last = v
+  }
+  if (last !== 8192) events.push({ tick: end, order: 3, bytes: [status, 0, 64] })
+}
+
 function channelEvents(
   track: Track,
   lane: Lane,
@@ -87,17 +130,11 @@ function channelEvents(
     controller(101, 127)
     controller(100, 127)
   }
-  for (const { start, end, note } of lane.scheduled) {
+  for (const item of lane.scheduled) {
+    const { start, end, note } = item
     events.push({ tick: start, order: 5, bytes: [0x90 | channel, note.pitch, note.velocity] })
     events.push({ tick: end, order: 2, bytes: [0x80 | channel, note.pitch, 0] })
-    if (note.pitchBends?.length) {
-      for (const point of note.pitchBends) {
-        const position = clamp(tick(point.time), start, end - 1)
-        const value = clamp(8192 + Math.round((8192 * point.semitones) / lane.range), 0, 16383)
-        events.push({ tick: position, order: 4, bytes: [pb, value & 127, value >> 7] })
-      }
-      events.push({ tick: end, order: 3, bytes: [pb, 0, 64] })
-    }
+    wheelEvents(item, lane.range, tick, pb, events)
   }
 }
 

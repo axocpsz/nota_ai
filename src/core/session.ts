@@ -1,3 +1,4 @@
+import { clipBends } from './bends'
 import { create } from 'zustand'
 import {
   id,
@@ -39,14 +40,13 @@ export function outsideRegion<T extends Detection>(notes: T[], start: number, en
       continue
     }
     const before = start - n.start >= 0.01
-    if (before)
-      output.push({ ...n, end: start, pitchBends: n.pitchBends?.filter((b) => b.time < start) })
+    if (before) output.push({ ...n, end: start, pitchBends: clipBends(n, n.start, start) })
     if (n.end - end >= 0.01)
       output.push({
         ...n,
         ...(before && 'id' in n ? { id: id() } : {}),
         start: end,
-        pitchBends: n.pitchBends?.filter((b) => b.time >= end),
+        pitchBends: clipBends(n, end, n.end),
       })
   }
   return output
@@ -61,7 +61,7 @@ export function cutProject(project: Project, start: number, end: number): Projec
             ...n,
             start: Math.max(n.start, start),
             end: Math.min(n.end, end),
-            pitchBends: n.pitchBends?.filter((b) => b.time >= start && b.time < end),
+            pitchBends: clipBends(n, Math.max(n.start, start), Math.min(n.end, end)),
           },
           -start,
         ),
