@@ -16,11 +16,13 @@ export function Settings({
   set,
   close,
   models = false,
+  separate,
 }: {
   prefs: Prefs
   set: (change: Partial<Prefs>) => void
   close: () => void
   models?: boolean
+  separate: () => void
 }) {
   const [tab, select] = useState(models ? 'Модели' : 'Вид')
   const [binding, bind] = useState<Action>()
@@ -85,8 +87,7 @@ export function Settings({
         '../../assets/fonts/*.txt',
         '../../assets/icons/*.txt',
         '../../engine/models/*.txt',
-        '../../node_modules/@fontsource/bravura/LICENSE',
-        '../../node_modules/@audio/encode-flac/LICENSE*',
+        '../../assets/legal/*.txt',
       ],
       { query: '?raw', import: 'default' },
     )
@@ -211,6 +212,9 @@ export function Settings({
           <button className="quiet" onClick={verify}>
             <ShieldCheck />
             Проверить целостность
+          </button>
+          <button className="quiet" onClick={separate}>
+            Модели разделения · Demucs
           </button>
         </>
       )}

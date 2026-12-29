@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Separation } from './components/Separation'
 import Home from './components/Home'
 import { Workspace } from './components/Workspace'
 import { Settings } from './components/Settings'
@@ -6,7 +7,7 @@ import { Modal } from './components/ui'
 import { Export } from './components/Export'
 import { Analysis, ImportAudio, type Region, type Progress } from './components/Audio'
 import { usePlayer } from './core/usePlayer'
-import { useSession, reassign, shift } from './core/session'
+import { useSession, reassign, shift, outsideRegion } from './core/session'
 import {
   newProject,
   newTrack,
@@ -20,6 +21,7 @@ import {
   type Detection,
 } from './core/model'
 import { chord, loadPrefs, type Action, type Prefs } from './core/prefs'
+import { detectMeter } from './music/analysis'
 import { detectBpm, detectKey, tunings } from './music'
 import { decode, wav, dispose, type Clips, type Clip } from './services/audio'
 import {
@@ -46,6 +48,7 @@ export default function App() {
     !prefs.reduced && !matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
   const [clips, setClips] = useState<Clips>(new Map())
+  // Keep clip URLs while undo/redo can still restore a deleted track.
   const [items, list] = useState<Recent[]>([])
   const [editing, show] = useState(false)
   const [dialog, open] = useState('')
@@ -104,6 +107,22 @@ export default function App() {
       clearTimeout(timer)
     }
   }, [project, clips, editing])
+  useEffect(() => {
+    if (!clips.size) return
+    const used = new Set(
+      [project, ...session.history, ...session.future].flatMap((p) =>
+        p.tracks.map((t) => t.audioId),
+      ),
+    )
+    const unused = [...clips].filter(([key]) => !used.has(key))
+    if (!unused.length) return
+    const next = new Map(clips)
+    for (const [key, clip] of unused) {
+      URL.revokeObjectURL(clip.url)
+      next.delete(key)
+    }
+    setClips(next)
+  }, [project, session.history, session.future, clips])
   async function flush() {
     if (editing) await autosave(project, sources(clips))
   }
@@ -166,6 +185,10 @@ export default function App() {
     const clip = clips.get(track.audioId ?? '')
     if (clip) {
       player.pause()
+      configure((s) => ({
+        ...s,
+        mode: track.percussion ? 'drums' : s.mode === 'drums' ? 'auto' : s.mode,
+      }))
       range(region)
       prepare({ clip, kind: 'retry' })
     }
@@ -206,7 +229,8 @@ export default function App() {
             end,
             options,
             prefs.cache,
-            (fraction, stage) => report({ fraction, stage, started }),
+            (fraction, stage) =>
+              report({ fraction, stage, started, drums: options.mode === 'drums' }),
             controller.signal,
           )
         : []
@@ -220,6 +244,9 @@ export default function App() {
                 ? clip.file.name.replace(/\.[^.]*$/, '')
                 : modes[options.mode as Mode],
             )
+      if (kind === 'retry' && selection && !!t.percussion !== (options.mode === 'drums'))
+        throw new Error('Для смены типа дорожки снимите выделение и повторите анализ')
+      t.percussion = options.mode === 'drums'
       if (kind !== 'retry') {
         t.audioId = id()
         t.program =
@@ -228,16 +255,18 @@ export default function App() {
           ] ?? 27
         if (options.mode === 'bass') t.guitar.tuning = tunings['Бас 4 · E Standard']
       }
-      const keep = (n: Detection) => !!selection && (n.end <= start || n.start >= end)
-      t.raw = [...t.raw.filter(keep), ...detections].sort((a, b) => a.start - b.start)
-      t.notes = reassign(t, [...t.notes.filter(keep), ...detections.map((n) => note(n, t.id))])
+      const keep = <T extends Detection>(notes: T[]) =>
+        selection ? outsideRegion(notes, start, end) : []
+      t.raw = [...keep(t.raw), ...detections].sort((a, b) => a.start - b.start)
+      t.notes = reassign(t, [...keep(t.notes), ...detections.map((n) => note(n, t.id))])
       const next = new Map(clips)
       next.set(t.audioId!, clip)
       if (kind === 'new') {
         const p = newProject(clip.file.name.replace(/\.[^.]*$/, ''))
         p.tracks = [t]
         p.bpm = detectBpm(t.notes) ?? 120
-        p.key = detectKey(t.notes)
+        p.meter = detectMeter(t.notes, p.bpm) ?? 4
+        p.key = t.percussion ? '' : detectKey(t.notes)
         await flush()
         controller.signal.throwIfAborted()
         load(p, new Map([[t.audioId!, clip]]))
@@ -363,6 +392,10 @@ export default function App() {
             change,
             home,
             settings: () => open('settings'),
+            separate: () => {
+              player.pause()
+              open('separate')
+            },
             analyze: retry,
             importAudio: () => importFile(undefined, true),
             act,
@@ -414,6 +447,31 @@ export default function App() {
           set={(patch) => setPrefs((p) => ({ ...p, ...patch }))}
           close={close}
           models={dialog === 'models'}
+          separate={() => open('manage')}
+        />
+      )}
+      {(dialog === 'separate' || dialog === 'manage') && (
+        <Separation
+          prefs={prefs}
+          set={(patch) => setPrefs((p) => ({ ...p, ...patch }))}
+          clip={dialog === 'separate' ? clips.get(track.audioId ?? '') : undefined}
+          close={() => (dialog === 'manage' ? open('models') : close())}
+          complete={(result) => {
+            if (project.tracks.length + result.tracks.length > 128) {
+              dispose(result.clips)
+              throw new Error('Слишком много дорожек')
+            }
+            const tracks = project.tracks.map((t, i) => ({
+              ...t,
+              mute: i === index || t.mute,
+              solo: false,
+            }))
+            tracks.splice(index + 1, 0, ...result.tracks)
+            setClips(new Map([...clips, ...result.clips]))
+            session.commit({ ...project, tracks }, index + 1, [])
+            player.set({ mode: 'original' })
+            close()
+          }}
         />
       )}
       {dialog === 'export' && (

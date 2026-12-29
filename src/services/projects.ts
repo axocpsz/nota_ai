@@ -4,7 +4,7 @@ const midi = z.int().min(0).max(127)
 const unit = z.number().min(0).max(1)
 const seconds = z.number().min(0).max(86400)
 const identifier = z.string().regex(/^[a-zA-Z0-9-]{1,80}$/)
-const detection = z.object({
+export const detection = z.object({
   pitch: midi,
   start: seconds,
   end: seconds,
@@ -31,6 +31,7 @@ const schema = z.object({
         id: identifier,
         name: z.string().max(300),
         program: midi,
+        percussion: z.boolean().optional(),
         mute: z.boolean(),
         solo: z.boolean(),
         volume: unit,
@@ -87,6 +88,8 @@ export function validateProject(value: unknown): Project {
 export type Sources = Map<string, File>
 export function pack(project: Project, files: Sources) {
   validateProject(project)
+  if (project.tracks.some((t) => t.audioId && !files.has(t.audioId)))
+    throw new Error('В проекте отсутствует исходная запись')
   const audio = [...files].filter(([key]) => project.tracks.some((t) => t.audioId === key))
   const header = new TextEncoder().encode(
     JSON.stringify({

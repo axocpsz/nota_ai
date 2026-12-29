@@ -12,9 +12,10 @@
     "format": "prettier --write src tests scripts",
     "format:check": "prettier --check src tests scripts",
     "tauri": "tauri",
-    "predev": "node engine/fetch-model.mjs",
-    "prebuild": "node engine/fetch-model.mjs",
-    "pretest": "node engine/fetch-model.mjs"
+    "predev": "node engine/fetch-model.mjs && node scripts/notices.mjs",
+    "prebuild": "node engine/fetch-model.mjs && node scripts/notices.mjs",
+    "pretest": "node engine/fetch-model.mjs",
+    "benchmark": "node engine/fetch-model.mjs && tsx benchmarks/transcription.ts"
   },
   "dependencies": {
     "@audio/decode-aiff": "^1.3.1",
@@ -44,6 +45,7 @@
     "fake-indexeddb": "^6.2.9",
     "midi-file": "^1.2.4",
     "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

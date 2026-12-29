@@ -1,6 +1,8 @@
 import { invoke } from '@tauri-apps/api/core'
 import { transcribe, type AnalysisOptions, type Detection } from '../analysis'
 import { prepare, type Clip } from './audio'
+import { expandPeaks } from '../analysis/overdrive'
+import { detection } from './projects'
 import { desktop } from './files'
 export const recognitionDefaults = {
   mode: 'auto',
@@ -10,6 +12,7 @@ export const recognitionDefaults = {
   maxHz: 4200,
   normalize: true,
   denoise: false,
+  overdrive: false,
 }
 export type Recognition = typeof recognitionDefaults
 async function getKey(samples: Float32Array, options: AnalysisOptions) {
@@ -33,29 +36,25 @@ export async function recognize(
   report(0, 'Подготовка сигнала')
   const samples = await prepare(clip.buffer, start, end, options.normalize, options.denoise)
   signal.throwIfAborted()
+  if (options.mode === 'drums') {
+    const { drums } = await import('../analysis/drums')
+    return drums(samples, options.threshold, (v) => report(v, 'Поиск ударов'), signal)
+  }
+  if (options.mode === 'electric' && options.overdrive) expandPeaks(samples)
   const key = desktop && cache ? await getKey(samples, options) : ''
   if (key) {
     try {
       const value = await invoke<string | null>('read_cache', { key })
       if (value) {
-        const notes: Detection[] = JSON.parse(value)
+        const parsed = detection.array().max(500000).safeParse(JSON.parse(value))
         if (
-          Array.isArray(notes) &&
-          notes.every(
+          parsed.success &&
+          parsed.data.every(
             (n) =>
-              n &&
-              Number.isInteger(n.pitch) &&
-              n.pitch >= 0 &&
-              n.pitch <= 127 &&
-              Number.isFinite(n.start) &&
-              n.start >= 0 &&
-              n.end > n.start &&
-              n.end <= samples.length / 22050 + 0.01 &&
-              Number.isFinite(n.velocity) &&
-              Number.isFinite(n.confidence),
+              n.confidence !== null && n.end > n.start && n.end <= samples.length / 22050 + 0.01,
           )
         )
-          return notes
+          return parsed.data as Detection[]
       }
     } catch {
       /* An unavailable cache must not prevent inference. */

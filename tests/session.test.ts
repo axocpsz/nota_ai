@@ -51,3 +51,12 @@ describe('synchronized note edits', () => {
     expect(p.tracks[0].notes[0].duration).toBe(1)
   })
 })
+import { outsideRegion } from '../src/core/session'
+it('preserves both tails of a sustained note during partial re-analysis', () => {
+  const { t } = setup()
+  const [left, right, next] = outsideRegion(t.notes, 0.2, 0.4)
+  expect([left.end, right.start, right.end]).toEqual([0.2, 0.4, 1])
+  expect(left.id).not.toBe(right.id)
+  expect(next).toBe(t.notes[1])
+  expect([left.pitchBends, right.pitchBends]).toEqual([[], []])
+})

@@ -20,6 +20,7 @@ import {
   Save,
   Settings2,
   SlidersHorizontal,
+  Split,
   Square,
   Trash2,
   Undo2,
@@ -46,6 +47,7 @@ type Props = {
   change: (r?: Region) => void
   home: () => void
   settings: () => void
+  separate: () => void
   analyze: () => void
   importAudio: () => void
   act: (action: Action) => void
@@ -223,6 +225,7 @@ export function Workspace({
   home,
   settings,
   analyze,
+  separate,
   importAudio,
   act,
   grid,
@@ -238,6 +241,12 @@ export function Workspace({
     clip = clips.get(t.audioId ?? '')
   const [view, viewAs] = useState<EditorView>('roll')
   const [fret, showFret] = useState(false)
+  useEffect(() => {
+    if (t.percussion) {
+      viewAs('roll')
+      showFret(false)
+    }
+  }, [t.percussion])
   const [playSettings, showPlay] = useState(false)
   const [wave, showWave] = useState(true)
   const [w, setWidth] = useState(window.innerWidth)
@@ -268,7 +277,7 @@ export function Workspace({
   }
   const step = gridSeconds(project.bpm, grid)
   const { settings: s, time, playing, set, seek } = player
-  const chord = useMemo(() => chordAt(t.notes, time), [t.notes, time])
+  const chord = useMemo(() => (t.percussion ? '' : chordAt(t.notes, time)), [t.notes, time])
   return (
     <main className="workspace">
       <header className="transport">
@@ -349,12 +358,22 @@ export function Workspace({
         </Tool>
         <div className="segments">
           {(['roll', 'score', 'tabs'] as const).map((v) => (
-            <button key={v} aria-pressed={v === view} onClick={() => viewAs(v)}>
+            <button
+              key={v}
+              disabled={t.percussion && v !== 'roll'}
+              aria-pressed={v === view}
+              onClick={() => viewAs(v)}
+            >
               {{ roll: 'Piano Roll', score: 'Ноты', tabs: 'Табы' }[v]}
             </button>
           ))}
         </div>
-        <Tool label="Гитарный гриф" aria-pressed={fret} onClick={() => showFret(!fret)}>
+        <Tool
+          label="Гитарный гриф"
+          disabled={t.percussion}
+          aria-pressed={fret}
+          onClick={() => showFret(!fret)}
+        >
           <Guitar />
         </Tool>
         <div className="grow" />
@@ -384,6 +403,17 @@ export function Workspace({
         <Tool label="Увеличить" onClick={() => setZoom(Math.min(800, zoom * 1.3))}>
           <Plus />
         </Tool>
+        {clip && (
+          <button
+            className="analyze"
+            title="Разделить инструменты"
+            aria-label="Разделить"
+            onClick={separate}
+          >
+            <Split />
+            <span>Разделить</span>
+          </button>
+        )}
         <button
           className="analyze"
           onClick={clip ? analyze : importAudio}

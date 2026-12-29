@@ -41,6 +41,10 @@ export const defaultKeys = Object.fromEntries(
 ) as Record<Action, string>
 export const defaults = {
   theme: 'dark',
+  device: 'auto',
+  separation: 'htdemucs_6s',
+  ramMb: 8192,
+  vramMb: 4096,
   mono: false,
   reduced: false,
   keys: defaultKeys,

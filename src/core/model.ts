@@ -36,6 +36,7 @@ export type Track = {
   id: string
   name: string
   program: number
+  percussion?: boolean
   mute: boolean
   solo: boolean
   volume: number
@@ -126,5 +127,6 @@ export const modes = {
   bass: 'Бас-гитара',
   piano: 'Фортепиано',
   vocal: 'Вокал',
+  drums: 'Ударные · DSP',
 }
 export type Mode = keyof typeof modes

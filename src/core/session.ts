@@ -15,6 +15,10 @@ import { assign } from '../music'
 import type { Action } from './prefs'
 export const byStart = (a: Note, b: Note) => a.start - b.start || a.pitch - b.pitch
 export function reassign(t: Track, notes: Note[]) {
+  if (t.percussion)
+    return notes
+      .map((n) => note({ ...n, string: undefined, fret: undefined, pinned: false }, t.id))
+      .sort(byStart)
   return assign(notes.map((n) => note(n, t.id)).sort(byStart), t.guitar).sort(byStart)
 }
 export function shift<T extends Detection>(n: T, amount: number): T {
@@ -25,6 +29,27 @@ export function shift<T extends Detection>(n: T, amount: number): T {
     end: n.end + delta,
     pitchBends: n.pitchBends?.map((b) => ({ ...b, time: b.time + delta })),
   }
+}
+// Keep the portions of sustained notes that cross a re-analysis boundary.
+export function outsideRegion<T extends Detection>(notes: T[], start: number, end: number): T[] {
+  const output: T[] = []
+  for (const n of notes) {
+    if (n.end <= start || n.start >= end) {
+      output.push(n)
+      continue
+    }
+    const before = start - n.start >= 0.01
+    if (before)
+      output.push({ ...n, end: start, pitchBends: n.pitchBends?.filter((b) => b.time < start) })
+    if (n.end - end >= 0.01)
+      output.push({
+        ...n,
+        ...(before && 'id' in n ? { id: id() } : {}),
+        start: end,
+        pitchBends: n.pitchBends?.filter((b) => b.time >= end),
+      })
+  }
+  return output
 }
 export function cutProject(project: Project, start: number, end: number): Project {
   const cut = <T extends Detection>(notes: T[]) =>
@@ -115,7 +140,8 @@ export const useSession = create<Session>((set, get) => ({
     const { project, commit } = get()
     const tracks = project.tracks.slice()
     const t = { ...tracks[index], ...change }
-    if (change.guitar || change.notes) t.notes = reassign(t, t.notes)
+    if (change.guitar || change.notes || change.percussion !== undefined)
+      t.notes = reassign(t, t.notes)
     tracks[index] = t
     commit({ ...project, tracks })
   },

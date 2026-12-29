@@ -68,8 +68,13 @@ export function Inspector({
         ) : (
           <>
             <div className="row note-name">
-              <strong>{label(n.pitch)}</strong>
-              <small>{n.frequency.toFixed(1)} Гц</small>
+              <strong>
+                {track.percussion
+                  ? (({ 36: 'Бочка', 38: 'Малый', 42: 'Хэт' } as Record<number, string>)[n.pitch] ??
+                    'GM ' + n.pitch)
+                  : label(n.pitch)}
+              </strong>
+              {!track.percussion && <small>{n.frequency.toFixed(1)} Гц</small>}
             </div>
             <Field name="MIDI">
               <Num
@@ -109,38 +114,48 @@ export function Inspector({
             </Field>
             <Field name="Уверенность">
               <small>
-                {n.confidence === null ? 'Вручную' : Math.round(n.confidence * 100) + ' %'}
+                {n.confidence === null
+                  ? track.percussion
+                    ? '—'
+                    : 'Вручную'
+                  : Math.round(n.confidence * 100) + ' %'}
               </small>
             </Field>
-            <Field name="Струна / лад">
-              <select
-                value={n.pinned ? (n.string ?? '') : ''}
-                onChange={(e) => {
-                  const pos = options.find((p) => p.string === +e.target.value)
-                  patch({ ...pos, pinned: !!pos })
-                }}
-              >
-                <option value="">Авто {n.string ? n.string + ' / ' + n.fret : '—'}</option>
-                {options.map((p) => (
-                  <option key={p.string} value={p.string}>
-                    {p.string} / {p.fret}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field name={'Приём' + (n.tentative ? ' ?' : '')}>
-              <select
-                value={n.technique ?? ''}
-                onChange={(e) =>
-                  patch({ technique: e.target.value || undefined, tentative: false }, true)
-                }
-              >
-                <option value="">Нет</option>
-                {[...new Set([...techniques, ...(n.technique ? [n.technique] : [])])].map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </select>
-            </Field>
+            {!track.percussion && (
+              <>
+                <Field name="Струна / лад">
+                  <select
+                    value={n.pinned ? (n.string ?? '') : ''}
+                    onChange={(e) => {
+                      const pos = options.find((p) => p.string === +e.target.value)
+                      patch({ ...pos, pinned: !!pos })
+                    }}
+                  >
+                    <option value="">Авто {n.string ? n.string + ' / ' + n.fret : '—'}</option>
+                    {options.map((p) => (
+                      <option key={p.string} value={p.string}>
+                        {p.string} / {p.fret}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field name={'Приём' + (n.tentative ? ' ?' : '')}>
+                  <select
+                    value={n.technique ?? ''}
+                    onChange={(e) =>
+                      patch({ technique: e.target.value || undefined, tentative: false }, true)
+                    }
+                  >
+                    <option value="">Нет</option>
+                    {[...new Set([...techniques, ...(n.technique ? [n.technique] : [])])].map(
+                      (t) => (
+                        <option key={t}>{t}</option>
+                      ),
+                    )}
+                  </select>
+                </Field>
+              </>
+            )}
           </>
         )}
       </section>
@@ -193,7 +208,17 @@ export function Inspector({
           </select>
         </Field>
         <Field name="Инструмент">
-          <select value={track.program} onChange={(e) => update({ program: +e.target.value })}>
+          <select
+            value={track.percussion ? 'drums' : track.program}
+            onChange={(e) =>
+              update(
+                e.target.value === 'drums'
+                  ? { percussion: true }
+                  : { percussion: false, program: +e.target.value },
+              )
+            }
+          >
+            <option value="drums">Ударные</option>
             {Object.entries({
               0: 'Фортепиано',
               24: 'Классика',
@@ -212,78 +237,80 @@ export function Inspector({
           </select>
         </Field>
       </section>
-      <section>
-        <h3>Аппликатура</h3>
-        <select
-          aria-label="Строй"
-          value={preset ?? ''}
-          onChange={(e) => configure({ tuning: tunings[e.target.value] })}
-        >
-          <option disabled value="">
-            Свой строй
-          </option>
-          {Object.keys(tunings).map((k) => (
-            <option key={k}>{k}</option>
-          ))}
-        </select>
-        <Field name="Лады">
-          <Num
-            label="Лады"
-            min={Math.max(1, g.capo)}
-            max={36}
-            value={g.frets}
-            onChange={(frets) => configure({ frets })}
-          />
-        </Field>
-        <Field name="Каподастр">
-          <Num
-            label="Каподастр"
-            max={Math.min(24, g.frets)}
-            value={g.capo}
-            onChange={(capo) => configure({ capo })}
-          />
-        </Field>
-        <Field name="Растяжка">
-          <Num
-            label="Растяжка"
-            max={24}
-            value={g.stretch}
-            onChange={(stretch) => configure({ stretch })}
-          />
-        </Field>
-        <Field name="Позиция">
-          <Num
-            label="Позиция"
-            max={36}
-            value={g.position}
-            onChange={(position) => configure({ position })}
-          />
-        </Field>
-        <Field name="Открытые струны">
-          <input
-            type="checkbox"
-            checked={g.preferOpen}
-            onChange={(e) => configure({ preferOpen: e.target.checked })}
-          />
-        </Field>
-        <details>
-          <summary>Свой строй</summary>
-          <div className="stack">
-            {g.tuning.map((p, i) => (
-              <Field key={i} name={g.tuning.length - i + ' · ' + label(p)}>
-                <Num
-                  label={'Струна ' + (g.tuning.length - i)}
-                  value={p}
-                  max={127}
-                  onChange={(value) =>
-                    configure({ tuning: g.tuning.map((v, j) => (i === j ? value : v)) })
-                  }
-                />
-              </Field>
+      {!track.percussion && (
+        <section>
+          <h3>Аппликатура</h3>
+          <select
+            aria-label="Строй"
+            value={preset ?? ''}
+            onChange={(e) => configure({ tuning: tunings[e.target.value] })}
+          >
+            <option disabled value="">
+              Свой строй
+            </option>
+            {Object.keys(tunings).map((k) => (
+              <option key={k}>{k}</option>
             ))}
-          </div>
-        </details>
-      </section>
+          </select>
+          <Field name="Лады">
+            <Num
+              label="Лады"
+              min={Math.max(1, g.capo)}
+              max={36}
+              value={g.frets}
+              onChange={(frets) => configure({ frets })}
+            />
+          </Field>
+          <Field name="Каподастр">
+            <Num
+              label="Каподастр"
+              max={Math.min(24, g.frets)}
+              value={g.capo}
+              onChange={(capo) => configure({ capo })}
+            />
+          </Field>
+          <Field name="Растяжка">
+            <Num
+              label="Растяжка"
+              max={24}
+              value={g.stretch}
+              onChange={(stretch) => configure({ stretch })}
+            />
+          </Field>
+          <Field name="Позиция">
+            <Num
+              label="Позиция"
+              max={36}
+              value={g.position}
+              onChange={(position) => configure({ position })}
+            />
+          </Field>
+          <Field name="Открытые струны">
+            <input
+              type="checkbox"
+              checked={g.preferOpen}
+              onChange={(e) => configure({ preferOpen: e.target.checked })}
+            />
+          </Field>
+          <details>
+            <summary>Свой строй</summary>
+            <div className="stack">
+              {g.tuning.map((p, i) => (
+                <Field key={i} name={g.tuning.length - i + ' · ' + label(p)}>
+                  <Num
+                    label={'Струна ' + (g.tuning.length - i)}
+                    value={p}
+                    max={127}
+                    onChange={(value) =>
+                      configure({ tuning: g.tuning.map((v, j) => (i === j ? value : v)) })
+                    }
+                  />
+                </Field>
+              ))}
+            </div>
+          </details>
+        </section>
+      )}
     </aside>
   )
 }

@@ -211,7 +211,36 @@ export function ImportAudio({
           ))}
         </select>
       </Field>
-      <Field name={'Порог уверенности · ' + Math.round(options.threshold * 100) + ' %'}>
+      {options.mode === 'drums' && (
+        <p>
+          Для отдельной партии ударных. Поиск атак и оценка спектра для бочки, малого барабана и
+          закрытого хай-хэта.
+        </p>
+      )}
+      {options.mode === 'electric' && (
+        <div className="stack">
+          <Field name="Компенсация перегруза">
+            <input
+              type="checkbox"
+              checked={options.overdrive}
+              onChange={(e) => patch({ overdrive: e.target.checked })}
+            />
+          </Field>
+          {options.overdrive && (
+            <p>
+              Для аккордов с сильным перегрузом. На чистом звуке и одиночных нотах возможны лишние
+              срабатывания.
+            </p>
+          )}
+        </div>
+      )}
+      <Field
+        name={
+          (options.mode === 'drums' ? 'Порог атаки · ' : 'Порог уверенности · ') +
+          Math.round(options.threshold * 100) +
+          ' %'
+        }
+      >
         <Range
           label="Порог уверенности"
           min={0.1}
@@ -224,34 +253,39 @@ export function ImportAudio({
       <details>
         <summary>Параметры сигнала</summary>
         <div className="stack">
-          <Field name="Минимум, мс">
-            <Num
-              label="Минимум, мс"
-              min={10}
-              max={1000}
-              value={Math.round(1000 * options.minDuration)}
-              onChange={(n) => patch({ minDuration: n / 1000 })}
-            />
-          </Field>
-          <Field name="Частоты, Гц">
-            <span className="row">
-              <Num
-                label="Нижняя граница"
-                min={20}
-                max={options.maxHz - 1}
-                value={options.minHz}
-                onChange={(minHz) => patch({ minHz })}
-              />
-              —
-              <Num
-                label="Верхняя граница"
-                min={options.minHz + 1}
-                max={5000}
-                value={options.maxHz}
-                onChange={(maxHz) => patch({ maxHz })}
-              />
-            </span>
-          </Field>
+          {options.mode !== 'drums' && (
+            <>
+              {' '}
+              <Field name="Минимум, мс">
+                <Num
+                  label="Минимум, мс"
+                  min={10}
+                  max={1000}
+                  value={Math.round(1000 * options.minDuration)}
+                  onChange={(n) => patch({ minDuration: n / 1000 })}
+                />
+              </Field>
+              <Field name="Частоты, Гц">
+                <span className="row">
+                  <Num
+                    label="Нижняя граница"
+                    min={20}
+                    max={options.maxHz - 1}
+                    value={options.minHz}
+                    onChange={(minHz) => patch({ minHz })}
+                  />
+                  —
+                  <Num
+                    label="Верхняя граница"
+                    min={options.minHz + 1}
+                    max={5000}
+                    value={options.maxHz}
+                    onChange={(maxHz) => patch({ maxHz })}
+                  />
+                </span>
+              </Field>
+            </>
+          )}
           <Field name="Нормализовать уровень">
             <input
               type="checkbox"
@@ -284,7 +318,7 @@ export function ImportAudio({
     </Modal>
   )
 }
-export type Progress = { fraction: number; stage: string; started: number }
+export type Progress = { fraction: number; stage: string; started: number; drums?: boolean }
 export function Analysis({ progress, cancel }: { progress: Progress; cancel?: () => void }) {
   const { fraction, stage, started } = progress
   const eta =
@@ -311,7 +345,7 @@ export function Analysis({ progress, cancel }: { progress: Progress; cancel?: ()
         <b>{Math.floor(fraction * 100)}%</b>
       </div>
       <div className="row">
-        <small>{cancel ? 'Basic Pitch · CPU' : 'Локально'}</small>
+        <small>{cancel ? (progress.drums ? 'DSP · CPU' : 'Basic Pitch · CPU') : 'Локально'}</small>
         <div className="grow" />
         <small>{eta !== null ? 'Осталось ≈ ' + eta + ' с' : 'Подготовка…'}</small>
       </div>

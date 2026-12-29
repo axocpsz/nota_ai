@@ -33,3 +33,4 @@ playwright-report/
 .DS_Store
 .vscode/
 .idea/
+/assets/legal/notices.txt

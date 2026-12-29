@@ -117,9 +117,25 @@ export function midi(project: Project, type: 0 | 1): Uint8Array<ArrayBuffer> {
       bytes: [0xff, 0x59, 2, key.fifths & 255, Number(key.minor)],
     })
   const parts: Event[][] = [conductor]
+  let drumPort = 0
   let port = 0,
     used = 0
   for (const track of project.tracks) {
+    if (track.percussion) {
+      // GM uses channel 10 for percussion. Do not send a guitar program or
+      // pitch bends to the drum kit. In format 0 all kits share the channel.
+      const events = type ? [nameEvent(track.name)] : conductor
+      if (type) {
+        events.push({ tick: 0, order: 0, bytes: [0xff, 0x21, 1, drumPort++] })
+        parts.push(events)
+      }
+      for (const n of track.notes) {
+        const start = tick(n.start)
+        events.push({ tick: start, order: 5, bytes: [0x99, n.pitch, n.velocity] })
+        events.push({ tick: Math.max(start + 1, tick(n.end)), order: 2, bytes: [0x89, n.pitch, 0] })
+      }
+      continue
+    }
     const voices = lanes(track, tick)
     if (used + voices.length > 15) {
       if (!type)

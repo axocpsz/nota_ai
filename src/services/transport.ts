@@ -1,3 +1,4 @@
+import { drumVoice } from './drumSynth'
 import { frequency, clamp, type Note, type Project, type Track } from '../core/model'
 import type { Clips } from './audio'
 export type SourceMode = 'original' | 'notes' | 'both'
@@ -94,6 +95,8 @@ function tone(
   const time = origin + (start - from) / settings.rate + settings.delay / 1000
   const duration = (Math.min(n.end, to) - start) / settings.rate
   if (duration <= 0) return
+  if (t.percussion)
+    return drumVoice(target, n.pitch, n.velocity, Math.max(target.context.currentTime, time))
   return voice(
     target,
     frequency(n.pitch + settings.transpose),
@@ -175,8 +178,8 @@ export class Transport {
     const pre = settings.countIn ? project.meter * beat : 0
     const origin = ctx.currentTime + pre / settings.rate
     const media: HTMLAudioElement[] = []
-    const oscillators = new Set<OscillatorNode>()
-    const trackVoice = (osc?: OscillatorNode) => {
+    const oscillators = new Set<AudioScheduledSourceNode>()
+    const trackVoice = (osc?: AudioScheduledSourceNode) => {
       if (osc) {
         oscillators.add(osc)
         osc.onended = () => oscillators.delete(osc)

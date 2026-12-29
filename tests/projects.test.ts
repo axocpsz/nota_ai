@@ -30,7 +30,7 @@ describe('project files', () => {
     const { p, t, files } = fixture()
     await expect(unpack(pack(p, files).slice(0, -1))).rejects.toThrow()
     await expect(unpack(new Blob())).rejects.toThrow()
-    await expect(unpack(pack(p, new Map()))).rejects.toThrow()
+    expect(() => pack(p, new Map())).toThrow()
     expect(() => validateProject({ ...p, tracks: [t, t] })).toThrow()
     t.notes[0].pitch = NaN
     expect(() => validateProject(p)).toThrow()

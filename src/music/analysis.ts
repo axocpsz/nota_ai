@@ -122,3 +122,41 @@ export function signature(key: string) {
   if (root < 0) return undefined
   return { fifths: (minor ? minorFifths : majorFifths)[root], minor }
 }
+
+// Compare repeatable downbeat accents, allowing an unknown starting phase.
+// A flat pulse, a binary alternation or an ambiguous accent cycle stays unknown.
+export function detectMeter(notes: Note[], bpm: number): number | null {
+  if (!Number.isFinite(bpm) || bpm <= 0 || notes.length < 9) return null
+  const period = 60 / bpm
+  const beats = new Map<number, number>()
+  const origin = notes.reduce((min, n) => Math.min(min, n.start), Infinity)
+  for (const n of notes) {
+    const time = (n.start - origin) / period
+    const beat = Math.round(time)
+    if (Math.abs(time - beat) > 0.16) continue
+    beats.set(beat, Math.max(beats.get(beat) ?? 0, n.velocity))
+  }
+  if (beats.size < 9) return null
+  function evaluate(meter: number) {
+    const values = Array.from({ length: meter }, () => [] as number[])
+    for (const [beat, v] of beats) values[beat % meter].push(v)
+    if (values.some((v) => v.length < 3)) return 0
+    const phases = values
+      .map((group) => {
+        const mean = group.reduce((sum, v) => sum + v, 0) / group.length
+        const deviation = Math.sqrt(
+          group.reduce((sum, v) => sum + (v - mean) ** 2, 0) / group.length,
+        )
+        return { mean, deviation }
+      })
+      .sort((a, b) => b.mean - a.mean)
+    const diff = phases[0].mean - phases[1].mean
+    if (diff < Math.max(9, phases[0].mean * 0.12)) return 0
+    const variation = phases.reduce((v, p) => v + p.deviation, 0) / meter
+    return diff / (4 + variation + phases[0].deviation)
+  }
+  const triple = evaluate(3),
+    quadruple = evaluate(4)
+  if (Math.max(triple, quadruple) < 1.8 || Math.abs(triple - quadruple) < 0.7) return null
+  return triple > quadruple ? 3 : 4
+}
