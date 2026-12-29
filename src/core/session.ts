@@ -22,6 +22,68 @@ export function reassign(t: Track, notes: Note[]) {
       .sort(byStart)
   return assign(notes.map((n) => note(n, t.id)).sort(byStart), t.guitar).sort(byStart)
 }
+// Re-run the fingering search around an edit, without moving distant phrases.
+// Boundaries must be silent across every voice, including notes that began
+// before the context window. Sustained overlaps can extend it to the full track.
+function assignEdit(track: Track, notes: Note[], previous: Map<string, Note>) {
+  if (track.percussion || notes.length < 512) return reassign(track, notes)
+  // Older .nota files may provide a nonchronological list. Match unchanged
+  // events by identity without sorting the stored undo snapshot in place.
+  const before = track.notes.some((n, i, a) => i > 0 && byStart(a[i - 1], n) > 0)
+    ? track.notes.slice().sort(byStart)
+    : track.notes
+  const sorted = notes
+    .map((n, i) => (n === before[i] || n === previous.get(n.id) ? n : note(n, track.id)))
+    .sort(byStart)
+  const common = Math.min(before.length, sorted.length)
+  let prefix = 0
+  while (prefix < common && before[prefix] === sorted[prefix]) prefix++
+  let suffix = 0
+  while (
+    suffix < common - prefix &&
+    before[before.length - 1 - suffix] === sorted[sorted.length - 1 - suffix]
+  )
+    suffix++
+  // Deleting, shortening or moving a sustained note can free a string long
+  // after its new end. Include every event it previously blocked.
+  let previousEnd = 0
+  for (let i = prefix; i < before.length - suffix; i++)
+    previousEnd = Math.max(previousEnd, before[i].end)
+  const context = 24
+  const desiredStart = prefix - context
+  const desiredEnd = sorted.length - suffix + context
+  let left = 0,
+    right = sorted.length,
+    latestEnd = 0
+  for (let i = 0; i < sorted.length; i++) {
+    const n = sorted[i]
+    if (latestEnd <= n.start) {
+      if (i <= desiredStart) left = i
+      if (i >= desiredEnd && n.start >= previousEnd) {
+        right = i
+        break
+      }
+    }
+    latestEnd = Math.max(latestEnd, n.end)
+  }
+  // Keep the neighbouring hand positions as fixed context so that a local
+  // search cannot introduce a large jump just outside the affected phrase.
+  const window = sorted.slice(left, right)
+  const prev = sorted[left - 1],
+    next = sorted[right]
+  const hasPrev = !!prev?.string && prev.fret !== undefined
+  if (hasPrev) window.unshift({ ...prev, pinned: true })
+  if (next?.string && next.fret !== undefined) window.push({ ...next, pinned: true })
+  const positions = assign(window, track.guitar)
+  for (let i = 0; i < right - left; i++) {
+    const n = positions[i + Number(hasPrev)]
+    const current = sorted[left + i]
+    if (n.string !== current.string || n.fret !== current.fret || n.pinned !== current.pinned)
+      sorted[left + i] = n
+  }
+  return sorted
+}
+
 export function shift<T extends Detection>(n: T, amount: number): T {
   const delta = Math.max(-n.start, amount)
   return {
@@ -180,7 +242,7 @@ export const useSession = create<Session>((set, get) => ({
       ...t,
       notes: reuse
         ? adjusted.map((n, i) => (n === t.notes[i] ? n : note(n, t.id)))
-        : reassign(t, adjusted),
+        : assignEdit(t, adjusted, old),
     }
     commit({ ...project, tracks }, index, ids ?? selected)
   },
