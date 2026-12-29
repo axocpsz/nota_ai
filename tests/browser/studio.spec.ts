@@ -261,3 +261,119 @@ test('export a paginated A4 score as a valid PDF', async ({ page }, info) => {
   expect(pdf.getPage(0).getWidth()).toBeCloseTo(595, 0)
   expect(pdf.getPage(0).getHeight()).toBeCloseTo(842, 0)
 })
+
+test('explain detection settings in context without changing the controls', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 731, height: 411 })
+  await open(page, tone(info, 'wav'))
+  const modal = page.getByRole('dialog', { name: 'Импорт аудио' })
+  const help = (name: string) =>
+    modal.getByRole('button', { name: 'Справка · ' + name, exact: true })
+  const mode = modal.getByRole('combobox', { name: 'Режим', exact: true })
+  const button = help('Режим')
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await button.press('Enter')
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+  await expect(mode).toHaveAccessibleDescription(/Basic Pitch/)
+  const messages = new Set<string>()
+  for (const value of [
+    'auto',
+    'mono',
+    'poly',
+    'electric',
+    'acoustic',
+    'bass',
+    'piano',
+    'vocal',
+    'drums',
+  ]) {
+    await mode.selectOption(value)
+    await expect(button).toHaveAccessibleDescription(/.{40}/)
+    messages.add(
+      await page.locator('[id="' + (await button.getAttribute('aria-controls')) + '"]').innerText(),
+    )
+    if (value === 'electric') {
+      await help('Компенсация перегруза').click()
+      await expect(modal.getByRole('combobox', { name: 'Компенсация перегруза' })).toHaveValue(
+        'off',
+      )
+    }
+    if (value === 'piano') await expect(mode).toHaveAccessibleDescription(/88 клавиш/)
+  }
+  expect(messages.size).toBe(9)
+  await expect(mode).toHaveAccessibleDescription(/без нейросети/)
+  await help('Порог атаки').click()
+  await expect(modal.getByRole('slider', { name: 'Порог атаки' })).toHaveAccessibleDescription(
+    /тихие удары/,
+  )
+  await mode.selectOption('piano')
+  await expect(
+    modal.getByRole('slider', { name: 'Порог уверенности' }),
+  ).toHaveAccessibleDescription(/лишние ноты/)
+  await expect(help('Порог атаки')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(modal).toBeVisible()
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await modal.getByText('Параметры сигнала').click()
+  await help('Мин. длительность ноты, мс').click()
+  await expect(
+    modal.getByRole('spinbutton', { name: 'Мин. длительность ноты, мс' }),
+  ).toHaveAccessibleDescription(/длительность/)
+  const duration = modal.getByRole('spinbutton', { name: 'Мин. длительность ноты, мс' })
+  await duration.fill('180')
+  await duration.press('Escape')
+  await expect(duration).toHaveValue('70')
+  await expect(modal).toBeVisible()
+  await help('Диапазон нот, Гц').click()
+  await expect(modal.getByRole('group', { name: 'Диапазон нот, Гц' })).toHaveAccessibleDescription(
+    /27–4200/,
+  )
+  await expect(modal.getByRole('spinbutton', { name: 'Нижняя граница' })).toHaveValue('27')
+  await expect(modal.getByRole('spinbutton', { name: 'Верхняя граница' })).toHaveValue('4200')
+  await help('Нормализовать уровень').click()
+  const normalize = modal.getByRole('checkbox', { name: 'Нормализовать уровень' })
+  await expect(normalize).toBeChecked()
+  await modal.getByText('Нормализовать уровень', { exact: true }).click()
+  await expect(normalize).not.toBeChecked()
+  await help('Отсечь шум вне 35–7500 Гц').click()
+  await expect(modal.getByRole('checkbox', { name: /Отсечь шум/ })).not.toBeChecked()
+  await expect(modal.getByText(/Фильтр ослабляет/)).toBeInViewport({ ratio: 0.99 })
+  expect(await modal.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  await modal.getByRole('button', { name: 'Без анализа' }).click()
+  await expect(modal).toBeHidden()
+})
+
+test('help works in settings, the editor and repeat analysis without starting playback', async ({
+  page,
+}, info) => {
+  await page.getByRole('button', { name: 'Настройки' }).click()
+  await page.getByRole('button', { name: 'Звук', exact: true }).click()
+  await page.getByRole('button', { name: 'Справка · Режим обработки' }).click()
+  await expect(page.getByRole('combobox', { name: 'Режим обработки' })).toHaveAccessibleDescription(
+    /Demucs/,
+  )
+  await page.getByRole('button', { name: 'Закрыть', exact: true }).click()
+  await analyze(page, tone(info, 'wav'))
+  await note(page).click()
+  const button = page.getByRole('button', { name: 'Справка · Уверенность' })
+  await button.press('Space')
+  await expect(button).toHaveAccessibleDescription(/Пунктир/)
+  await expect(page.locator('output.clock')).toHaveText('00:00:00')
+  await expect(page.getByRole('button', { name: 'Воспроизвести', exact: true })).toBeVisible()
+  await button.press('Escape')
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await page.getByRole('button', { name: 'Анализ', exact: true }).click()
+  const retry = page.getByRole('dialog', { name: 'Повторный анализ' })
+  await retry.getByRole('button', { name: 'Справка · Порог уверенности' }).click()
+  const threshold = retry.getByRole('slider', { name: 'Порог уверенности' })
+  await threshold.press('ArrowRight')
+  await expect(threshold).toHaveValue('0.41')
+  await expect(threshold).toHaveAttribute('aria-valuetext', '41 %')
+  await expect(threshold).toHaveAccessibleDescription(/лишние ноты/)
+  await page.keyboard.press('Escape')
+  await expect(threshold).toHaveAccessibleDescription('')
+  await page.keyboard.press('Escape')
+  await expect(retry).toBeHidden()
+  await expect(note(page)).toContainText('A4')
+})

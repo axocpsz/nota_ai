@@ -102,12 +102,28 @@ test('mock IPC checks cancellation, cleanup, stem decoding and undo', async ({ p
   const modal = dialog(page)
   await expect(modal).toContainText('D:\\Models')
   await expect(modal).toContainText('Гитара · Фортепиано')
-  await modal.getByLabel('Модель по умолчанию').selectOption('htdemucs')
+  for (const [name, expected] of [
+    ['Модель по умолчанию', /фортепиано/],
+    ['Устройство', /CPU/],
+    ['Лимит RAM модуля', /памят/i],
+    ['Лимит VRAM', /видеопамят/i],
+  ] as const) {
+    const button = modal.getByRole('button', { name: 'Справка · ' + name, exact: true })
+    await button.click()
+    await expect(modal.getByRole('combobox', { name, exact: true })).toHaveAccessibleDescription(
+      expected,
+    )
+    await button.press('Escape')
+    await expect(modal).toBeVisible()
+  }
+  await modal
+    .getByRole('combobox', { name: 'Модель по умолчанию', exact: true })
+    .selectOption('htdemucs')
   await expect(modal).not.toContainText('Гитара · Фортепиано')
   await modal.getByRole('button', { name: 'Проверить' }).click()
   await expect(modal.getByRole('status')).toContainText('Контрольная сумма совпадает')
-  await modal.getByLabel('Устройство').selectOption('cpu')
-  await expect(modal.getByLabel('Лимит VRAM')).toBeDisabled()
+  await modal.getByRole('combobox', { name: 'Устройство', exact: true }).selectOption('cpu')
+  await expect(modal.getByRole('combobox', { name: 'Лимит VRAM', exact: true })).toBeDisabled()
   const start = modal.getByRole('button', { name: 'Разделить запись' })
   await expect(start).toBeDisabled()
   await modal.getByRole('checkbox').check()
