@@ -4,12 +4,14 @@
 
 ## Сохранение в GitHub
 
-Репозиторий [axocpsz/nota_ai](https://github.com/axocpsz/nota_ai) закрыт. Проверенный код 0.1.0 — [e05cad8](https://github.com/axocpsz/nota_ai/commit/e05cad841f3d4faa8f34454a216d33800ec7f51e0d6470a9bede6e6a18b00bec) в [PR №1](https://github.com/axocpsz/nota_ai/pull/1). Последний проверенный push кода 0.1.1 — [cff4c1b](https://github.com/axocpsz/nota_ai/commit/cff4c1b996b82f298a8932f3c0477c09ffc9ead610c5dc6cc0337b98d2c9a1cb) в feat/expressive-playback. Перед продолжением выполните `git fetch origin`, `git status -sb` и `git log -5 --oneline --decorate`. Ветки и запуски Actions могут быть новее этого снимка.
+Репозиторий [axocpsz/nota_ai](https://github.com/axocpsz/nota_ai) закрыт. Проверенный код 0.1.0 — [e05cad8](https://github.com/axocpsz/nota_ai/commit/e05cad841f3d4faa8f34454a216d33800ec7f51e0d6470a9bede6e6a18b00bec) в [PR №1](https://github.com/axocpsz/nota_ai/pull/1). Последний проверенный push кода 0.1.1 — [98c42ac](https://github.com/axocpsz/nota_ai/commit/98c42ac8b8ca134aca61a476becf419b055fa0e45083459336a25f617bbd5696) в [PR №2](https://github.com/axocpsz/nota_ai/pull/2). Перед продолжением выполните `git fetch origin`, `git status -sb` и `git log -5 --oneline --decorate`. Ветки и запуски Actions могут быть новее этого снимка.
 
 ## Изменения 0.1.1
 
 - [Компенсация перегруза](docs/design/DRIVE_QA.md) с консервативным автоматическим режимом, сохранение высоты на границах фрагментов, интерполяция pitch bend в MIDI и синтез через авторский банк SF2.
-- Linux. 59 тестов Vitest, 3 проверки банка, TypeScript, Prettier и сборка Vite прошли. FluidSynth загрузил все девять тембров. Chromium при экспорте WAV сохранил переход 440 → 494 Гц, смену спектра при выборе фортепиано и электрогитары, изменение и сброс MIDI pitch bend. Новый диалог проверен в девяти сочетаниях масштаба, разрешения и режима.
+- Linux. 66 тестов Vitest, 3 проверки банка, TypeScript, Prettier и сборка Vite прошли. FluidSynth загрузил все девять тембров. Chromium при экспорте WAV сохранил переход 440 → 494 Гц, смену спектра при выборе фортепиано и электрогитары, изменение и сброс MIDI pitch bend. Новый диалог проверен в девяти сочетаниях масштаба, разрешения и режима.
+
+- Локальный пересчёт аппликатуры прошёл проверки переноса, освобождения струн, неотсортированных входных событий и граничных позиций. На проекте из 57 600 одинаковых тестовых нот время одиночной правки составило 215 мс после изменения и 3 193 мс до него. [Конфигурация и методика](docs/BENCHMARKS.md).
 
 ## Реализовано
 
