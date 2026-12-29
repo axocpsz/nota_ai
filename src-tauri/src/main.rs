@@ -25,6 +25,7 @@ fn main() {
             engine::engine_read,
             engine::engine_cancel,
             engine::engine_clear,
+            saves::read_project_chunk,
             saves::begin_project_save,
             saves::write_project_chunk,
             saves::finish_project_save,

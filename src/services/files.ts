@@ -20,6 +20,25 @@ export async function fullScreen() {
     ? document.exitFullscreen()
     : document.documentElement.requestFullscreen()
 }
+const block = 4 * 1024 * 1024
+// Keep individual IPC responses and ArrayBuffers small even for multi-gigabyte sessions.
+export async function readProject(
+  name: string,
+  size: number,
+  read: (offset: number) => Promise<ArrayBuffer>,
+) {
+  if (!Number.isSafeInteger(size) || size < 9) throw new Error('Неверный размер проекта')
+  const parts: Blob[] = []
+  for (let offset = 0; offset < size; offset += block) {
+    const data = await read(offset)
+    if (data.byteLength !== Math.min(size - offset, block))
+      throw new Error('Проект изменился во время чтения')
+    if (!offset && new TextDecoder().decode(data.slice(0, 5)) !== 'NOTA1')
+      throw new Error('Неизвестный формат проекта')
+    parts.push(new Blob([data]))
+  }
+  return new File(parts, name)
+}
 export async function openFile(onlyAudio = false, maxMB = 1024): Promise<File | null> {
   const types = onlyAudio ? audioTypes : extensions
   if (desktop) {
@@ -28,14 +47,17 @@ export async function openFile(onlyAudio = false, maxMB = 1024): Promise<File | 
       directory: false,
       filters: [{ name: 'Nota', extensions: types }],
     })
-    if (
-      path &&
-      (await stat(path)).size > (path.toLowerCase().endsWith('.nota') ? 2048 : maxMB) * 1024 ** 2
-    )
-      throw new Error('Файл превышает лимит памяти')
-    return path
-      ? new File([new Uint8Array(await readFile(path))], path.split(/[\\/]/).pop()!)
-      : null
+    if (!path) return null
+    const name = path.split(/[\\/]/).pop()!
+    const { size, mtime } = await stat(path)
+    if (name.toLowerCase().endsWith('.nota')) {
+      const modified = mtime?.getTime() ?? null
+      return readProject(name, size, (offset) =>
+        invoke<ArrayBuffer>('read_project_chunk', { path, offset, size, modified }),
+      )
+    }
+    if (size > maxMB * 1024 ** 2) throw new Error('Файл превышает лимит памяти')
+    return new File([new Uint8Array(await readFile(path))], name)
   }
   return new Promise((resolve) => {
     const input = document.createElement('input')
@@ -64,7 +86,6 @@ export async function saveFile(
     if (!path) return
     const token = await invoke<string>('begin_project_save', { path, size: data.size })
     try {
-      const block = 4 * 1024 * 1024
       for (let offset = 0; offset < data.size; offset += block) {
         const chunk = new Uint8Array(await data.slice(offset, offset + block).arrayBuffer())
         await invoke('write_project_chunk', chunk, { headers: { token } })

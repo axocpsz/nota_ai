@@ -51,3 +51,32 @@ describe('project files', () => {
     expect(await recent()).toEqual([])
   })
 })
+
+describe('native project reader', () => {
+  it('joins complete and partial IPC blocks without truncating audio', async () => {
+    const { readProject } = await import('../src/services/files')
+    const { p, files } = fixture()
+    const bytes = new Uint8Array(4 * 1024 ** 2 + 29)
+    bytes[bytes.length - 1] = 99
+    files.set('take-1', new File([bytes], 'take.wav'))
+    const packed = pack(p, files)
+    const calls: number[] = []
+    const input = await readProject('song.nota', packed.size, async (offset) => {
+      calls.push(offset)
+      return packed.slice(offset, offset + 4 * 1024 ** 2).arrayBuffer()
+    })
+    expect(calls).toEqual([0, 4 * 1024 ** 2])
+    const result = await unpack(input)
+    expect(result.files.get('take-1')?.size).toBe(bytes.length)
+    expect(await result.files.get('take-1')?.slice(-1).text()).toBe('c')
+  })
+  it('fails fast on invalid headers and partial IPC reads', async () => {
+    const { readProject } = await import('../src/services/files')
+    await expect(readProject('song.nota', 20, async () => new ArrayBuffer(19))).rejects.toThrow(
+      'изменился',
+    )
+    await expect(readProject('song.nota', 20, async () => new ArrayBuffer(20))).rejects.toThrow(
+      'формат',
+    )
+  })
+})

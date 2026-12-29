@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use nota_storage::saves::{MAX_CHUNK, Saves};
-use tauri::ipc::{InvokeBody, Request};
+use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_fs::FsExt;
 
@@ -22,6 +22,26 @@ async fn transfer<T: Send + 'static>(
     })
     .await
     .map_err(|_| "Операция сохранения прервана".to_owned())?
+    .map_err(disk_error)
+}
+
+#[tauri::command]
+pub async fn read_project_chunk(
+    app: AppHandle,
+    path: PathBuf,
+    offset: u64,
+    size: u64,
+    modified: Option<u64>,
+) -> Result<Response, String> {
+    let scope = app.fs_scope();
+    tauri::async_runtime::spawn_blocking(move || {
+        nota_storage::saves::read_project_chunk(&path, offset, size, modified, |p| {
+            scope.is_allowed(p)
+        })
+    })
+    .await
+    .map_err(|_| "Чтение проекта прервано".to_owned())?
+    .map(Response::new)
     .map_err(disk_error)
 }
 
