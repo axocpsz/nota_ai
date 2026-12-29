@@ -1,4 +1,5 @@
 // The debug connection exists only in this CI subprocess and is bound to loopback.
+import { assertTranscription } from './tone.mjs'
 import { spawn } from 'node:child_process'
 import { mkdtemp } from 'node:fs/promises'
 import { createServer } from 'node:net'
@@ -50,7 +51,7 @@ try {
   await page.getByRole('button', { name: 'Проверить целостность' }).click()
   await page.getByText('SHA-256 совпадает', { exact: false }).waitFor()
   await page.getByRole('button', { name: 'Закрыть', exact: true }).click()
-  await page.getByRole('button', { name: 'Новый проект', exact: true }).click()
+  await assertTranscription(page)
   await page.locator('.nt-scroll[aria-label="Piano Roll"]').waitFor()
   await page.getByRole('button', { name: 'Табы', exact: true }).click()
   await page.locator('.nt-scroll[aria-label="Табулатура"]').waitFor()
