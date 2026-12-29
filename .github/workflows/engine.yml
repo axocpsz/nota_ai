@@ -10,6 +10,9 @@ on:
   pull_request:
     paths:
       - 'engine/python/**'
+      - 'engine/tests/**'
+      - 'docs/models/DEMUCS.md'
+      - 'src-tauri/tauri.conf.json'
       - '.github/workflows/engine.yml'
   push:
     tags: ['v*']

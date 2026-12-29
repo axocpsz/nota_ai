@@ -1,5 +1,7 @@
 // The debug connection exists only in this CI subprocess and is bound to loopback.
 import { assertTranscription } from './tone.mjs'
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { mkdtemp } from 'node:fs/promises'
 import { createServer } from 'node:net'
@@ -51,6 +53,25 @@ try {
   await page.getByRole('button', { name: 'Проверить целостность' }).click()
   await page.getByText('SHA-256 совпадает', { exact: false }).waitFor()
   await page.getByRole('button', { name: 'Закрыть', exact: true }).click()
+  const sourceBank = await readFile(new URL('../../assets/soundfonts/Nota.sf2', import.meta.url))
+  const expected = createHash('sha256').update(sourceBank).digest('hex')
+  await page.waitForFunction(() =>
+    performance.getEntriesByType('resource').some(({ name }) => name.endsWith('.sf2')),
+  )
+  const digest = await page.evaluate(async () => {
+    const resource = performance
+      .getEntriesByType('resource')
+      .find(({ name }) => name.endsWith('.sf2'))
+    const response = await fetch(resource.name)
+    if (!response.ok) throw new Error('Embedded bank is missing')
+    return Array.from(
+      new Uint8Array(await crypto.subtle.digest('SHA-256', await response.arrayBuffer())),
+      (n) => n.toString(16).padStart(2, '0'),
+    ).join('')
+  })
+  if (digest !== expected)
+    throw new Error('Embedded SoundFont differs from the verified source bank')
+  console.log('Verified the embedded SoundFont in WebView2.')
   await assertTranscription(page)
   await page.locator('.nt-scroll[aria-label="Piano Roll"]').waitFor()
   await page.getByRole('button', { name: 'Табы', exact: true }).click()

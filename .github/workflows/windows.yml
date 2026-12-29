@@ -43,6 +43,8 @@ jobs:
             src-tauri/target/*/deps
             src-tauri/target/*/build
           key: ${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/**/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.version }}-
       - run: npm ci
       - run: npm run format:check -- --no-error-on-unmatched-pattern
       - run: npm run typecheck
