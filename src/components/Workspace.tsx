@@ -481,7 +481,10 @@ export function Workspace({
         {right && (
           <div className="side right" style={{ width: prefs.right }}>
             <div className="resize" onPointerDown={(e) => resize(e, 'right')} />
-            <Inspector {...{ time, step, strength, setStrength }} />
+            <Inspector
+              {...{ time, step, strength, setStrength }}
+              quantizeKey={prefs.keys.quantize}
+            />
           </div>
         )}
       </div>

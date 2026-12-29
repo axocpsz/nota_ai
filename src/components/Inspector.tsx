@@ -20,11 +20,13 @@ export function Inspector({
   step,
   strength,
   setStrength,
+  quantizeKey,
 }: {
   time: number
   step: number
   strength: number
   setStrength: (n: number) => void
+  quantizeKey: string
 }) {
   const { project, index, selected, apply, edit, update, commit } = useSession()
   const track = project.tracks[index],
@@ -103,7 +105,10 @@ export function Inspector({
                 onChange={(v) => patch({ end: n.start + v })}
               />
             </Field>
-            <Field name="Velocity">
+            <Field
+              name="Velocity"
+              help="Сила звучания ноты в MIDI от 1 до 127. Nota оценивает её по записи. Измените значение, чтобы сделать выделенные ноты тише или громче в синтезе."
+            >
               <Num
                 label="Velocity"
                 min={1}
@@ -112,18 +117,22 @@ export function Inspector({
                 onChange={(velocity) => patch({ velocity }, true)}
               />
             </Field>
-            <Field name="Уверенность">
-              <small>
-                {n.confidence === null
-                  ? track.percussion
-                    ? '—'
-                    : 'Вручную'
-                  : Math.round(n.confidence * 100) + ' %'}
-              </small>
+            <Field
+              name="Уверенность"
+              help={
+                n.confidence === null
+                  ? 'Прочерк означает, что у ноты нет оценки. Для ударов, найденных в режиме «Ударные · DSP», и нот, добавленных вручную, уверенность не вычисляется.'
+                  : 'Насколько отчётливо модель слышала эту ноту. Оценка сохраняется после правок. Пунктир в Piano Roll отмечает ноты с оценкой ниже 60 %. Проверьте их на слух.'
+              }
+            >
+              <small>{n.confidence === null ? '—' : Math.round(n.confidence * 100) + ' %'}</small>
             </Field>
             {!track.percussion && (
               <>
-                <Field name="Струна / лад">
+                <Field
+                  name="Струна / лад"
+                  help="Nota подбирает удобные позиции с учётом строя и занятых струн. «Авто» с прочерком означает, что позиция не найдена. Выберите пару вручную, чтобы закрепить её."
+                >
                   <select
                     value={n.pinned ? (n.string ?? '') : ''}
                     onChange={(e) => {
@@ -139,7 +148,11 @@ export function Inspector({
                     ))}
                   </select>
                 </Field>
-                <Field name={'Приём' + (n.tentative ? ' ?' : '')}>
+                <Field
+                  name={n.tentative ? 'Приём ≈' : 'Приём'}
+                  helpLabel="Приём"
+                  help="По изменению высоты Nota предполагает подтяжку (Bend), возврат (Release) или вибрато. Знак ≈ отмечает предположение. Прослушайте оригинал и при необходимости исправьте обозначение."
+                >
                   <select
                     value={n.technique ?? ''}
                     onChange={(e) =>
@@ -161,15 +174,26 @@ export function Inspector({
       </section>
       <section>
         <h3>Квантование</h3>
-        <Field name={strength + ' %'}>
-          <Range label="Сила квантования" value={strength} onChange={setStrength} />
+        <Field
+          name={strength + ' %'}
+          helpLabel="Сила квантования"
+          help="Квантование сдвигает начало каждой ноты к ближайшей линии сетки. При 50 % ноты пройдут половину пути, при 100 % попадут на сетку. Если ничего не выделено, сдвинутся все ноты дорожки."
+        >
+          <Range
+            aria-valuetext={strength + ' %'}
+            label="Сила квантования"
+            value={strength}
+            onChange={setStrength}
+          />
         </Field>
         <button
           className="quiet"
+          title={quantizeKey}
           disabled={!track.notes.length || !step}
           onClick={() => apply('quantize', time, step, strength)}
         >
-          Применить {selected.length ? 'к выбору' : 'ко всем'} · Q
+          Применить {selected.length ? 'к выбору' : 'ко всем'}
+          {quantizeKey.length === 1 && ' · ' + quantizeKey}
         </button>
         {!!track.raw.length && (
           <button
@@ -185,7 +209,10 @@ export function Inspector({
       </section>
       <section>
         <h3>Композиция</h3>
-        <Field name="Тональность">
+        <Field
+          name="Тональность"
+          help="При создании проекта Nota ищет подходящую тональность по распознанным нотам. Прочерк означает, что она не задана. При смене тональности высота нот сохраняется."
+        >
           <select value={project.key} onChange={(e) => commit({ ...project, key: e.target.value })}>
             <option value="">—</option>
             {pitches
@@ -195,7 +222,10 @@ export function Inspector({
               ))}
           </select>
         </Field>
-        <Field name="Размер">
+        <Field
+          name="Размер"
+          help="При создании проекта Nota ищет регулярные акценты на 3 или 4 доли. Если данных мало, используются 4/4 и начальный темп 120 BPM. Сверьте сетку с записью до квантования."
+        >
           <select
             value={project.meter}
             onChange={(e) => commit({ ...project, meter: +e.target.value })}
@@ -207,7 +237,10 @@ export function Inspector({
             ))}
           </select>
         </Field>
-        <Field name="Инструмент">
+        <Field
+          name="Инструмент"
+          help="Выбирает тембр синтеза и инструмент MIDI. Для нового распознавания нажмите «Анализ» и выберите режим. Выбор «Ударные» переключает дорожку на звуки ударных."
+        >
           <select
             value={track.percussion ? 'drums' : track.program}
             onChange={(e) =>
@@ -269,7 +302,10 @@ export function Inspector({
               onChange={(capo) => configure({ capo })}
             />
           </Field>
-          <Field name="Растяжка">
+          <Field
+            name="Растяжка"
+            help="Наибольшее расстояние в ладах между одновременно зажатыми нотами. Уменьшите значение для более компактных аккордов. Открытые струны не учитываются."
+          >
             <Num
               label="Растяжка"
               max={24}
@@ -277,7 +313,10 @@ export function Inspector({
               onChange={(stretch) => configure({ stretch })}
             />
           </Field>
-          <Field name="Позиция">
+          <Field
+            name="Позиция"
+            help="Лад, около которого Nota старается подобрать аппликатуру. Если нужные ноты там недоступны, рука может сместиться."
+          >
             <Num
               label="Позиция"
               max={36}
@@ -285,7 +324,10 @@ export function Inspector({
               onChange={(position) => configure({ position })}
             />
           </Field>
-          <Field name="Открытые струны">
+          <Field
+            name="Открытые струны"
+            help="Если включено, Nota чаще выбирает струны без зажатого лада. Если выключено, такие позиции всё ещё возможны."
+          >
             <input
               type="checkbox"
               checked={g.preferOpen}

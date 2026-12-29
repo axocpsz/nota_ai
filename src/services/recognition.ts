@@ -1,11 +1,12 @@
 import { invoke } from '@tauri-apps/api/core'
 import { transcribe, type AnalysisOptions, type Detection } from '../analysis'
+import type { Mode } from '../core/model'
 import { prepare, type Clip } from './audio'
 import { expandPeaks, shouldExpandPeaks } from '../analysis/overdrive'
 import { detection } from './projects'
 import { desktop } from './files'
 export const recognitionDefaults = {
-  mode: 'auto',
+  mode: 'auto' as Mode,
   threshold: 0.4,
   minDuration: 0.07,
   minHz: 27,

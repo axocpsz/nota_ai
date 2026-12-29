@@ -261,6 +261,59 @@ dialog > header {
 .field select {
   max-width: 60%;
 }
+.help-field {
+  min-width: 0;
+  scroll-margin-block: 8px;
+}
+dialog .help-field {
+  scroll-margin-top: 68px;
+}
+.help-field > .field {
+  gap: 8px;
+}
+.field-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+button.field-help {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+}
+.field-help svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.field-help[aria-expanded='true'] {
+  color: var(--text);
+  background: var(--raised);
+}
+.help-field > p {
+  margin-top: 6px;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.inspector .help-field {
+  container: help-field / inline-size;
+}
+.inspector .field:has(input[type='range']) .field-caption {
+  white-space: nowrap;
+}
+@container help-field (max-width: 194px) {
+  .field:has(select) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .field select {
+    max-width: 100%;
+  }
+}
 .row {
   display: flex;
   align-items: center;
