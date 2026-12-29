@@ -82,3 +82,11 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml -p nota-storage
 - [NSIS, локализация и WebView2](https://v2.tauri.app/distribute/windows-installer/).
 - [Диалоги](https://v2.tauri.app/plugin/dialog/), [права файловой системы](https://v2.tauri.app/plugin/file-system/) и [разрешения окна](https://v2.tauri.app/reference/acl/core-permissions/).
 - [Правила Tauri для функций Rust](https://v2.tauri.app/develop/calling-rust/).
+
+## Чтение больших проектов
+
+`read_project_chunk({ path, offset, size, modified })` читает обычный файл .nota из области, разрешённой диалогом. Аргумент size содержит полный размер в байтах, modified — время изменения в миллисекундах Unix из stat или null. Ответ содержит не более 4 МиБ. Команда сверяет метаданные до и после чтения. Интерфейс отвергает неполные блоки, проверяет сигнатуру и собирает File из фрагментов Blob. Нет требования помещать проект целиком в один ArrayBuffer. Декодирование отдельной записи по-прежнему ограничено настройкой памяти.
+
+## Разделение
+
+Команда `engine_available` проверяет наличие установленного `nota-engine/nota-engine.exe` рядом с приложением. Интерфейс не указывает путь к исполняемому файлу. Для разделения служат `engine_prepare`, `engine_append`, `engine_run` и `engine_read`. Вызов `engine_cancel` проверяет состояние дочернего процесса, а `engine_clear` освобождает рабочую папку. Для просмотра, установки, проверки и удаления модели достаточно `engine_run`. На время операции каталог моделей получает отдельную блокировку. [Контракт Python и ограничения моделей](../models/DEMUCS.md).
