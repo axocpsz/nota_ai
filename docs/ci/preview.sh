@@ -39,6 +39,8 @@ for asset in Nota-Setup-x64.exe Nota-Portable-x64.zip; do
 done
 sha256sum Nota-Setup-x64.exe Nota-Portable-x64.zip Nota-Engine-cpu-x64.zip > SHA256SUMS.txt
 cat > notes.md <<END
+[Инструкция по использованию Nota](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/USER_GUIDE.md) · [Как настроить распознавание](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/USER_GUIDE.md#параметры-сигнала)
+
 Предварительная версия для Windows 11 x64. Установщик включает WebView2, а переносной версии нужен установленный WebView2. Файлы пока без цифровой подписи.
 
 Для распознавания нот достаточно приложения. Отдельный модуль CPU распакуйте рядом с nota.exe. Веса Demucs в комплект не входят и предназначены только для научных целей. [Установка и ограничения](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/models/DEMUCS.md).
