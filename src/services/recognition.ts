@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { transcribe, type AnalysisOptions, type Detection } from '../analysis'
 import { prepare, type Clip } from './audio'
-import { expandPeaks } from '../analysis/overdrive'
+import { expandPeaks, shouldExpandPeaks } from '../analysis/overdrive'
 import { detection } from './projects'
 import { desktop } from './files'
 export const recognitionDefaults = {
@@ -12,7 +12,7 @@ export const recognitionDefaults = {
   maxHz: 4200,
   normalize: true,
   denoise: false,
-  overdrive: false,
+  overdrive: 'off' as 'off' | 'auto' | 'on',
 }
 export type Recognition = typeof recognitionDefaults
 async function getKey(samples: Float32Array, options: AnalysisOptions) {
@@ -40,7 +40,11 @@ export async function recognize(
     const { drums } = await import('../analysis/drums')
     return drums(samples, options.threshold, (v) => report(v, 'Поиск ударов'), signal)
   }
-  if (options.mode === 'electric' && options.overdrive) expandPeaks(samples)
+  const compensate =
+    options.mode === 'electric' &&
+    (options.overdrive === 'on' || (options.overdrive === 'auto' && shouldExpandPeaks(samples)))
+  if (compensate) expandPeaks(samples)
+  const stage = compensate ? 'Распознавание с компенсацией перегруза' : 'Распознавание нот'
   const key = desktop && cache ? await getKey(samples, options) : ''
   if (key) {
     try {
@@ -60,7 +64,7 @@ export async function recognize(
       /* An unavailable cache must not prevent inference. */
     }
   }
-  const notes = await transcribe(samples, options, (v) => report(v, 'Распознавание нот'), signal)
+  const notes = await transcribe(samples, options, (v) => report(v, stage), signal)
   if (key && !signal.aborted)
     await invoke('write_cache', { key, value: JSON.stringify(notes) }).catch(() => undefined)
   return notes
