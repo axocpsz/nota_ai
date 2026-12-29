@@ -3,6 +3,7 @@
 //! a native folder picker. IPC callers provide a category and a digest, never paths.
 
 mod cache;
+pub mod engine;
 mod models;
 pub mod saves;
 
@@ -189,7 +190,7 @@ impl Directory {
                 Kind::Projects => path
                     .extension()
                     .is_some_and(|s| s.eq_ignore_ascii_case("nota")),
-                Kind::Models => models::file_digest(path).is_some(),
+                Kind::Models => models::managed_file(path),
                 Kind::Cache => cache::is_entry(path)?,
             };
             if owned {
@@ -271,6 +272,13 @@ impl Storage {
     }
 
     pub fn choose(&mut self, kind: Kind, selected: PathBuf) -> io::Result<()> {
+        // An external worker can read, download or delete model files. Do not
+        // change its directory until the process has terminated.
+        let _model_guard = if matches!(kind, Kind::Models) {
+            Some(self.lock_models()?)
+        } else {
+            None
+        };
         let mut next = self.settings.clone();
         let destination = match kind {
             Kind::Projects => &mut next.projects,

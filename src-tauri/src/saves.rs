@@ -47,22 +47,7 @@ pub async fn write_project_chunk(app: AppHandle, request: Request<'_>) -> Result
         .filter(|s| s.len() == 32)
         .ok_or("Не указан номер операции сохранения")?
         .to_owned();
-    // Tauri normally delivers a binary body. Keep compatibility with JSON fallback.
-    let bytes = match request.body() {
-        InvokeBody::Raw(data) if data.len() <= MAX_CHUNK => data.clone(),
-        InvokeBody::Json(data) => data
-            .as_array()
-            .filter(|bytes| bytes.len() <= MAX_CHUNK)
-            .ok_or("Некорректный блок записи")?
-            .iter()
-            .map(|v| {
-                v.as_u64()
-                    .and_then(|n| u8::try_from(n).ok())
-                    .ok_or("Недопустимый байт")
-            })
-            .collect::<Result<Vec<_>, _>>()?,
-        _ => return Err("Не удалось получить блок записи".to_owned()),
-    };
+    let bytes = binary_chunk(&request)?;
     transfer(app, move |saves| saves.append(&token, &bytes)).await
 }
 
@@ -82,4 +67,24 @@ pub async fn abort_project_save(app: AppHandle, token: String) -> Result<(), Str
         Ok(())
     })
     .await
+}
+
+pub(crate) fn binary_chunk(request: &Request<'_>) -> Result<Vec<u8>, String> {
+    // Tauri normally delivers a binary body. Keep compatibility with JSON fallback.
+    let bytes = match request.body() {
+        InvokeBody::Raw(data) if data.len() <= MAX_CHUNK => data.clone(),
+        InvokeBody::Json(data) => data
+            .as_array()
+            .filter(|bytes| bytes.len() <= MAX_CHUNK)
+            .ok_or("Некорректный блок записи")?
+            .iter()
+            .map(|v| {
+                v.as_u64()
+                    .and_then(|n| u8::try_from(n).ok())
+                    .ok_or("Недопустимый байт")
+            })
+            .collect::<Result<Vec<_>, _>>()?,
+        _ => return Err("Не удалось получить блок записи".to_owned()),
+    };
+    Ok(bytes)
 }

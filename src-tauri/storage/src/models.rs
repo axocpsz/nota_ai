@@ -7,6 +7,16 @@ use tempfile::NamedTempFile;
 
 use super::{Directory, file_exists, invalid, valid_digest};
 
+pub(super) fn managed_file(path: &Path) -> bool {
+    file_digest(path).is_some()
+        || path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .and_then(|s| s.strip_prefix("nota-model-"))
+            .and_then(|s| s.strip_suffix(".part"))
+            .is_some_and(valid_digest)
+}
+
 pub(super) fn file_digest(path: &Path) -> Option<&str> {
     let (digest, extension) = path
         .file_name()?

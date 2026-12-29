@@ -14,7 +14,7 @@ pub(crate) fn disk_error(error: io::Error) -> String {
     }
 }
 
-async fn with_storage<T: Send + 'static>(
+pub(crate) async fn with_storage<T: Send + 'static>(
     app: AppHandle,
     task: impl FnOnce(&mut Storage) -> io::Result<T> + Send + 'static,
 ) -> Result<T, String> {
