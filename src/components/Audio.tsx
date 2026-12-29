@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Minus, Plus, Scissors, AudioLines } from 'lucide-react'
 import { type Clip } from '../services/audio'
-import { modes, clamp, timecode } from '../core/model'
+import { modes, clamp, timecode, type Mode } from '../core/model'
 import type { Recognition } from '../services/recognition'
 import { Field, Modal, Num, Range, Tool } from './ui'
 import '../styles/audio.css'
@@ -135,6 +135,23 @@ export function Wave({ clip, time, seek, region, change, mini }: WaveProps) {
     </div>
   )
 }
+const modeHelp: Record<Mode, string> = {
+  auto: 'Начните с этого режима, если сомневаетесь. Basic Pitch ищет и одиночные ноты, и аккорды. Инструмент нужно выбрать вручную, если важен его тембр.',
+  mono: 'Для мелодии без аккордов. В каждый момент Nota выбирает одну наиболее заметную ноту. Если теряются звуки аккорда, выберите «Полифония».',
+  poly: 'Для аккордов и нескольких голосов. Basic Pitch ищет сразу несколько высот. Если в записи играет группа, ноты разных инструментов попадут на одну дорожку.',
+  electric:
+    'Для отдельной партии электрогитары. Nota отсекает часть обертонов, которые можно принять за ноты, и ищет подтяжки и вибрато по изменениям высоты звука.',
+  acoustic:
+    'Для чистой гитары, переборов и аккордов. Nota ограничивает диапазон высот и ищет изменения тона на струнах. Проверьте строй в разделе «Аппликатура».',
+  bass: 'Для басовой партии. Nota ограничивает поиск низким и средним регистром. Для новой дорожки выбран четырёхструнный бас. Строй можно изменить в инспекторе.',
+  piano:
+    'Для аккордов и мелодии на фортепиано. Basic Pitch ищет несколько нот одновременно в диапазоне 88 клавиш. Партии обеих рук попадут на одну дорожку.',
+  vocal:
+    'Для сольного голоса. Nota отслеживает одну ведущую ноту в диапазоне вокала. Для нескольких голосов попробуйте «Полифония».',
+  drums:
+    'Nota ищет резкие всплески громкости и по частотам определяет тип удара. Этот способ работает без нейросети и не даёт процента уверенности.',
+}
+
 type ImportProps = {
   clip: Clip
   region?: Region
@@ -161,6 +178,9 @@ export function ImportAudio({
 }: ImportProps) {
   const [time, seek] = useState(region?.[0] ?? 0)
   const audio = useRef<HTMLAudioElement>(null)
+  const drums = options.mode === 'drums'
+  const thresholdLabel = drums ? 'Порог атаки' : 'Порог уверенности'
+  const thresholdValue = Math.round(options.threshold * 100) + ' %'
   const patch = (part: Partial<Recognition>) => set({ ...options, ...part })
   return (
     <Modal title={retry ? 'Повторный анализ' : 'Импорт аудио'} className="import" close={close}>
@@ -202,8 +222,8 @@ export function ImportAudio({
       ) : (
         <p>Протяните мышью по волне, чтобы выбрать фрагмент.</p>
       )}
-      <Field name="Режим">
-        <select value={options.mode} onChange={(e) => patch({ mode: e.target.value })}>
+      <Field name="Режим" help={modeHelp[options.mode]}>
+        <select value={options.mode} onChange={(e) => patch({ mode: e.target.value as Mode })}>
           {Object.entries(modes).map(([v, n]) => (
             <option key={v} value={v}>
               {n}
@@ -211,15 +231,15 @@ export function ImportAudio({
           ))}
         </select>
       </Field>
-      {options.mode === 'drums' && (
-        <p>
-          Для отдельной партии ударных. Поиск атак и оценка спектра для бочки, малого барабана и
-          закрытого хай-хэта.
-        </p>
+      {drums && (
+        <p>Для отдельной партии ударных. Поддерживаются бочка, малый барабан и закрытый хай-хэт.</p>
       )}
       {options.mode === 'electric' && (
         <div className="stack">
-          <Field name="Компенсация перегруза">
+          <Field
+            name="Компенсация перегруза"
+            help="Сильный перегруз сглаживает пики сигнала. Nota делает их заметнее в копии для анализа. Если в аккорде пропадают ноты, сравните «Авто» и «Выкл.» на одном фрагменте."
+          >
             <select
               value={options.overdrive}
               onChange={(e) => patch({ overdrive: e.target.value as Recognition['overdrive'] })}
@@ -244,14 +264,17 @@ export function ImportAudio({
         </div>
       )}
       <Field
-        name={
-          (options.mode === 'drums' ? 'Порог атаки · ' : 'Порог уверенности · ') +
-          Math.round(options.threshold * 100) +
-          ' %'
+        name={thresholdLabel + ' · ' + thresholdValue}
+        helpLabel={thresholdLabel}
+        help={
+          drums
+            ? 'Задаёт, насколько резко должна вырасти громкость, чтобы Nota отметила удар. Уменьшите порог, если пропадают тихие удары. Увеличьте, если появляются лишние.'
+            : 'Nota пропускает ноты со средней оценкой модели ниже порога. Повысьте порог, если есть лишние ноты. Понизьте, если пропадают тихие. Процент не показывает точность распознавания.'
         }
       >
         <Range
-          label="Порог уверенности"
+          label={thresholdLabel}
+          aria-valuetext={thresholdValue}
           min={0.1}
           max={0.9}
           step={0.01}
@@ -262,19 +285,24 @@ export function ImportAudio({
       <details>
         <summary>Параметры сигнала</summary>
         <div className="stack">
-          {options.mode !== 'drums' && (
+          {!drums && (
             <>
-              {' '}
-              <Field name="Минимум, мс">
+              <Field
+                name="Мин. длительность ноты, мс"
+                help="Если длительность ноты меньше этого значения, Nota её пропустит. Уменьшите минимум для быстрой мелодии. Увеличьте, чтобы убрать случайные короткие ноты."
+              >
                 <Num
-                  label="Минимум, мс"
+                  label="Мин. длительность ноты, мс"
                   min={10}
                   max={1000}
                   value={Math.round(1000 * options.minDuration)}
                   onChange={(n) => patch({ minDuration: n / 1000 })}
                 />
               </Field>
-              <Field name="Частоты, Гц">
+              <Field
+                name="Диапазон нот, Гц"
+                help="Nota ищет ноты только между этими частотами в пределах выбранного режима. Сузьте диапазон, чтобы отсечь лишние ноты сверху или снизу. Для всех 88 клавиш оставьте 27–4200 Гц."
+              >
                 <span className="row">
                   <Num
                     label="Нижняя граница"
@@ -295,14 +323,20 @@ export function ImportAudio({
               </Field>
             </>
           )}
-          <Field name="Нормализовать уровень">
+          <Field
+            name="Нормализовать уровень"
+            help="Nota регулирует громкость копии по самому громкому пику фрагмента. Помогает на тихих записях, но вместе с музыкой может усилить фоновый шум. Исходный файл сохраняется без изменений."
+          >
             <input
               type="checkbox"
               checked={options.normalize}
               onChange={(e) => patch({ normalize: e.target.checked })}
             />
           </Field>
-          <Field name="Отсечь шум вне 35–7500 Гц">
+          <Field
+            name="Отсечь шум вне 35–7500 Гц"
+            help="Фильтр ослабляет низкий гул и высокое шипение в копии для анализа. Он может ослабить и самые низкие ноты баса или фортепиано. Для чистой записи оставьте выключенным."
+          >
             <input
               type="checkbox"
               checked={options.denoise}

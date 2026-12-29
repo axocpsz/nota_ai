@@ -16,7 +16,6 @@ import {
   note,
   modes,
   clamp,
-  type Mode,
   type Project,
   type Detection,
 } from './core/model'
@@ -242,7 +241,7 @@ export default function App() {
           : newTrack(
               options.mode === 'auto'
                 ? clip.file.name.replace(/\.[^.]*$/, '')
-                : modes[options.mode as Mode],
+                : modes[options.mode],
             )
       if (kind === 'retry' && selection && !!t.percussion !== (options.mode === 'drums'))
         throw new Error('Для смены типа дорожки снимите выделение и повторите анализ')
@@ -342,6 +341,7 @@ export default function App() {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (
+        e.defaultPrevented ||
         document.querySelector('dialog[open]') ||
         (e.target as HTMLElement)?.closest?.('input,select,textarea,[contenteditable=true]')
       )
@@ -479,7 +479,12 @@ export default function App() {
       )}
       {dialog === 'empty' && (
         <Modal title="Ноты не найдены" close={close}>
-          <p>Попробуйте уменьшить порог уверенности или выбрать другой фрагмент записи.</p>
+          <p>
+            {options.mode === 'drums'
+              ? 'Уменьшите порог атаки или выберите фрагмент с отчётливыми ударами.'
+              : 'Проверьте границы частот и минимальную длительность. Если ноты тихие, уменьшите порог уверенности.'}
+          </p>
+          <p>Нажмите «Анализ» на дорожке, чтобы изменить настройки и попробовать снова.</p>
         </Modal>
       )}
       {pending && !progress && (

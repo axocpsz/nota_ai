@@ -82,7 +82,7 @@ export function noteInfo(n: Note) {
     n.duration.toFixed(3) + ' с',
     'V ' + n.velocity,
     n.confidence === null
-      ? 'Введена вручную'
+      ? 'Без оценки уверенности'
       : 'Уверенность ' + Math.round(n.confidence * 100) + '%',
   ].join(' · ')
 }
