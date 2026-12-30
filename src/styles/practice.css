@@ -35,11 +35,18 @@
   --pr-left: #aaa;
   --pr-right: #fafafa;
 }
+[data-theme='light'] .practice[data-palette='2'],
+[data-theme='light'][data-mono='true'] .practice {
+  --pr-left: #828282;
+  --pr-right: #343434;
+  --pr-right-ink: #fff;
+}
 .practice [data-hand='left'] {
   --hand: var(--pr-left);
 }
 .practice [data-hand='right'] {
   --hand: var(--pr-right);
+  --pr-ink: var(--pr-right-ink, #121315);
 }
 .pr-controls {
   display: flex;
@@ -144,7 +151,7 @@
 .pr-block text {
   font-family: var(--mono), 'Segoe UI Symbol', sans-serif;
   font-weight: 500;
-  fill: #121315;
+  fill: var(--pr-ink, #121315);
   pointer-events: none;
 }
 .pr-block:hover rect,
@@ -189,7 +196,7 @@
   box-shadow:
     inset 0 0 0 1px #0005,
     inset 0 -3px 0 #0003;
-  color: #121315;
+  color: var(--pr-ink, #121315);
 }
 .pr-keys button[data-hand] i {
   position: absolute;
