@@ -1,4 +1,5 @@
-import { label, type Note, type Project, type Track } from '../core/model'
+import { lowerStaff, printVoice, staffMode } from './staff'
+import { barQuarters, meterLabel, label, type Note, type Project, type Track } from '../core/model'
 import { signature } from './analysis'
 import { assign } from './guitar'
 
@@ -58,10 +59,8 @@ function staffDetails(track: Track, staff: number) {
 }
 function attributes(project: Project, track: Track, view: ScoreView) {
   const key = signature(project.key)
-  const bass =
-    (track.program >= 32 && track.program <= 39) ||
-    (track.notes.length > 0 &&
-      track.notes.reduce((s, n) => s + n.pitch, 0) / track.notes.length < 52)
+  const bass = staffMode(track) === 'bass'
+  const grand = view === 'score' && staffMode(track) === 'grand'
   const tab = view === 'combined' ? 2 : 1
   let result = '<attributes><divisions>' + divisions + '</divisions>'
   if (key)
@@ -71,13 +70,19 @@ function attributes(project: Project, track: Track, view: ScoreView) {
       '</fifths><mode>' +
       (key.minor ? 'minor' : 'major') +
       '</mode></key>'
-  result += '<time><beats>' + project.meter + '</beats><beat-type>4</beat-type></time>'
-  if (view === 'combined') result += '<staves>2</staves>'
+  result +=
+    '<time><beats>' +
+    project.meter +
+    '</beats><beat-type>' +
+    (project.beatType ?? 4) +
+    '</beat-type></time>'
+  if (view === 'combined' || grand) result += '<staves>2</staves>'
   if (view !== 'tabs')
     result +=
       '<clef number="1">' +
       (bass ? '<sign>F</sign><line>4</line>' : '<sign>G</sign><line>2</line>') +
       '</clef>'
+  if (grand) result += '<clef number="2"><sign>F</sign><line>4</line></clef>'
   if (view !== 'score')
     result +=
       '<clef number="' +
@@ -172,13 +177,21 @@ function noteXml(
     '</note>'
   )
 }
-function measureContent(voices: Voice[], bar: number, flats: boolean, combined: boolean) {
+function measureContent(
+  staves: Voice[][],
+  bar: number,
+  flats: boolean,
+  combined: boolean,
+  simple: boolean,
+  upperVoices: number,
+) {
   let result = ''
-  for (let staff = 1; staff <= (combined ? 2 : 1); staff++) {
+  for (let staff = 1; staff <= staves.length; staff++) {
+    const voices = staves[staff - 1]
     for (let i = 0; i < voices.length; i++) {
       if (i || staff === 2) result += '<backup><duration>' + bar + '</duration></backup>'
-      const voice = i + 1 + (staff - 1) * voices.length
-      const rest = (n: number) =>
+      const voice = i + 1 + (staff === 2 ? upperVoices : 0)
+      const restXml = (n: number) =>
         n > 0
           ? '<note>' +
             (n === bar ? '<rest measure="yes"/>' : '<rest/>') +
@@ -192,11 +205,34 @@ function measureContent(voices: Voice[], bar: number, flats: boolean, combined: 
             staff +
             '</staff></note>'
           : ''
+      const rest = (n: number) =>
+        !simple || n === bar ? restXml(n) : pieces(n).map(restXml).join('')
       let cursor = 0
       for (const chord of voices[i]) {
         result += rest(chord[0].from - cursor)
-        for (let j = 0; j < chord.length; j++)
-          result += noteXml(chord[j], voice, staff, flats, j > 0, staff === 2)
+        let from = chord[0].from
+        const length = chord[0].to - from
+        for (const count of simple ? pieces(length) : [length]) {
+          const to = from + count
+          for (let j = 0; j < chord.length; j++) {
+            const item = chord[j]
+            result += noteXml(
+              {
+                ...item,
+                from,
+                to,
+                before: item.before || from > item.from,
+                after: item.after || to < item.to,
+              },
+              voice,
+              staff,
+              flats,
+              j > 0,
+              combined && staff === 2,
+            )
+          }
+          from = to
+        }
         cursor = chord[0].to
       }
       result += rest(bar - cursor)
@@ -205,13 +241,43 @@ function measureContent(voices: Voice[], bar: number, flats: boolean, combined: 
   return result
 }
 
-export function musicXml(project: Project, view: ScoreView = 'score'): string {
+// Split non-standard printed durations into tied binary or dotted values.
+function pieces(ticks: number) {
+  const result: number[] = []
+  for (const value of [24, 16, 12, 8, 6, 4, 3, 2, 1]) {
+    const unit = (divisions * value) / 4
+    while (ticks >= unit) {
+      result.push(unit)
+      ticks -= unit
+    }
+  }
+  if (ticks > 0) result.push(ticks)
+  return result
+}
+export function musicXml(
+  project: Project,
+  view: ScoreView = 'score',
+  simplifyPiano = false,
+): string {
   const tick = (s: number) => Math.round((s * project.bpm * divisions) / 60)
-  const bar = project.meter * divisions
-  const end = project.tracks.reduce(
-    (t, track) => track.notes.reduce((v, n) => Math.max(v, tick(n.end), tick(n.start) + 1), t),
-    0,
-  )
+  const bar = barQuarters(project) * divisions
+  const partsByStaff = project.tracks.map((track) => {
+    const grand = view === 'score' && staffMode(track) === 'grand'
+    if (!grand) return [track.notes]
+    const staves: Note[][] = [[], []]
+    for (const n of track.notes) {
+      // Guitar fingering is irrelevant to a piano part, including the lower voice.
+      staves[lowerStaff(n, track.splitPitch) ? 1 : 0].push({
+        ...n,
+        string: undefined,
+        fret: undefined,
+      })
+    }
+    return simplifyPiano ? staves.map((notes) => printVoice(notes, project.bpm)) : staves
+  })
+  const end = partsByStaff
+    .flat()
+    .reduce((t, notes) => notes.reduce((v, n) => Math.max(v, tick(n.end), tick(n.start) + 1), t), 0)
   const measures = Math.max(1, Math.ceil(end / bar))
   if (measures * project.tracks.length > 200000)
     throw new Error('Слишком много тактов. Выберите более короткий фрагмент.')
@@ -240,16 +306,24 @@ export function musicXml(project: Project, view: ScoreView = 'score'): string {
     )
   })
   const streams = project.tracks.map((t, index) => {
-    const notes = view === 'score' ? t.notes : assign(t.notes, t.guitar)
+    const notes = view === 'score' ? partsByStaff[index][0] : assign(t.notes, t.guitar)
     if (view !== 'score' && notes.some((n) => !n.string))
       throw new Error(
         'Не все ноты можно сыграть в этом строе. Измените строй или экспортируйте только ноты.',
       )
-    const bars = makeBars(
-      [...notes].sort((a, b) => a.start - b.start || a.pitch - b.pitch),
-      tick,
-      bar,
+    const staves = view === 'score' ? partsByStaff[index] : [notes]
+    const bars = staves.map((staff) =>
+      makeBars(
+        [...staff].sort((a, b) => a.start - b.start || a.pitch - b.pitch),
+        tick,
+        bar,
+      ),
     )
+    if (view === 'combined') bars.push(bars[0])
+    // Keep bass voice numbers stable when the upper staff gains or loses voices.
+    let upperVoices = 1
+    if (bars.length > 1)
+      for (const voices of bars[0].values()) upperVoices = Math.max(upperVoices, voices.length)
     let result = '<part id="P' + (index + 1) + '">'
     for (let i = 0; i < measures; i++) {
       result += '<measure number="' + (i + 1) + '">'
@@ -263,7 +337,15 @@ export function musicXml(project: Project, view: ScoreView = 'score'): string {
             project.bpm +
             '"/></direction>'
       }
-      result += measureContent(bars.get(i) ?? [[]], bar, flats, view === 'combined') + '</measure>'
+      result +=
+        measureContent(
+          bars.map((staff) => staff.get(i) ?? [[]]),
+          bar,
+          flats,
+          view === 'combined',
+          simplifyPiano && staves.length === 2,
+          upperVoices,
+        ) + '</measure>'
     }
     return result + '</part>'
   })
@@ -279,13 +361,17 @@ export function musicXml(project: Project, view: ScoreView = 'score'): string {
 }
 
 export function tabs(project: Project): string {
-  const out = [project.title, project.bpm + ' BPM · ' + project.meter + '/4 · ' + project.key, '']
+  const out = [
+    project.title,
+    project.bpm + ' BPM · ' + meterLabel(project) + ' · ' + project.key,
+    '',
+  ]
   for (const t of project.tracks) {
     const notes = assign(t.notes, t.guitar).sort((a, b) => a.start - b.start)
     const { tuning, capo } = t.guitar
     out.push(t.name + ' · ' + tuning.map(label).join(' ') + ' · каподастр ' + capo)
     const width = 72,
-      slots = project.meter * 4,
+      slots = barQuarters(project) * 4,
       scale = project.bpm / 15
     const bars = new Map<number, Map<number, Note[]>>()
     const missing: string[] = []

@@ -23,6 +23,7 @@ const schema = z.object({
   id: identifier,
   title: z.string().max(300),
   bpm: z.number().min(20).max(400),
+  beatType: z.union([z.literal(4), z.literal(8)]).optional(),
   meter: z.int().min(1).max(16),
   key: z.string().max(32),
   tracks: z
@@ -31,6 +32,8 @@ const schema = z.object({
         id: identifier,
         name: z.string().max(300),
         program: midi,
+        staffMode: z.enum(['grand', 'treble', 'bass']).optional(),
+        splitPitch: midi.optional(),
         percussion: z.boolean().optional(),
         mute: z.boolean(),
         solo: z.boolean(),
@@ -52,6 +55,7 @@ const schema = z.object({
                 id: identifier,
                 string: z.int().min(1).max(8).optional(),
                 fret: z.int().min(0).max(36).optional(),
+                staff: z.union([z.literal(1), z.literal(2)]).optional(),
                 pinned: z.boolean().optional(),
               })
               .refine(validTime),

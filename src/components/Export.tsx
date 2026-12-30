@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { zipSync, strToU8 } from 'fflate'
 import { getEnd, type Project } from '../core/model'
 import { cutProject } from '../core/session'
+import { staffMode } from '../music/staff'
 import { midi, musicXml, tabs, type ScoreView } from '../music'
 import { flac, wav, type Clips } from '../services/audio'
 import { saveFile } from '../services/files'
@@ -39,6 +40,7 @@ export function Export({
   const [scope, setScope] = useState<'one' | 'all' | 'mix'>('mix')
   const [range, limit] = useState(!!region)
   const [score, view] = useState<ScoreView>('score')
+  const [simplify, setSimplify] = useState(false)
   const [source, listen] = useState(mode)
   const [busy, wait] = useState(false),
     [error, tell] = useState('')
@@ -75,11 +77,13 @@ export function Export({
       } else if (format === 'mid' || format === 'smf')
         file = new Blob([new Uint8Array(midi(p, format === 'mid' ? 1 : 0))])
       else if (format === 'pdf')
-        file = await (await import('../services/pdf')).makePdf(musicXml(p, score), p.title)
+        file = await (
+          await import('../services/pdf')
+        ).makePdf(musicXml(p, score, simplify), p.title)
       else if (format === 'txt') file = new Blob([tabs(p)])
       else if (format === 'json') file = new Blob([JSON.stringify(p, null, 2)])
       else {
-        const xml = musicXml(p, score)
+        const xml = musicXml(p, score, simplify)
         file =
           format === 'mxl'
             ? new Blob([
@@ -111,6 +115,7 @@ export function Export({
             if (scope !== 'one' && (format === 'json' || next === 'json'))
               setScope(next === 'json' ? 'all' : 'mix')
             select(next)
+            setSimplify(next === 'pdf')
             tell('')
           }}
         >
@@ -151,6 +156,20 @@ export function Export({
           </select>
         </Field>
       )}
+      {['pdf', 'musicxml', 'mxl'].includes(format) &&
+        score === 'score' &&
+        selected.some((t) => staffMode(t) === 'grand') && (
+          <Field
+            name="Упростить ритм для печати"
+            help="На двух станах начала нот округляются до шестнадцатых. Для каждого аккорда берётся общая длительность до следующего вступления или короче. Это уменьшает наложения из-за педали. MIDI и проект сохраняют исходный ритм."
+          >
+            <input
+              type="checkbox"
+              checked={simplify}
+              onChange={(e) => setSimplify(e.target.checked)}
+            />
+          </Field>
+        )}
       {isAudio && (
         <Field name="Источник">
           <select value={source} onChange={(e) => listen(e.target.value as SourceMode)}>

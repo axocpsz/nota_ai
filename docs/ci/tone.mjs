@@ -32,6 +32,7 @@ export async function assertTranscription(page) {
   await dialog.getByText(/лишние ноты/).waitFor()
   await help.press('Escape')
   await dialog.getByText(/лишние ноты/).waitFor({ state: 'hidden' })
+  await dialog.getByRole('combobox', { name: 'Режим', exact: true }).selectOption('piano')
   await dialog.getByRole('button', { name: 'Распознать ноты' }).click()
   console.log('Opened and dismissed local help without closing the import dialog.')
   await page

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { RotateCcw, Trash2 } from 'lucide-react'
-import { note, label, pitches, type Guitar, type Note } from '../core/model'
+import { lowerStaff, staffMode } from '../music/staff'
+import { note, meterLabel, label, pitches, type Guitar, type Note } from '../core/model'
 import { useSession } from '../core/session'
 import { tunings, positions } from '../music'
 import { Field, Num, Range, Tool } from './ui'
@@ -129,6 +130,31 @@ export function Inspector({
             </Field>
             {!track.percussion && (
               <>
+                {staffMode(track) === 'grand' && (
+                  <Field
+                    name="Стан ноты"
+                    help="Автоматическое распределение зависит от высоты. Выберите верхний или нижний стан, чтобы перенести выделенные ноты без изменения звука."
+                  >
+                    <select
+                      value={n.staff ?? ''}
+                      onChange={(e) =>
+                        patch(
+                          {
+                            staff:
+                              e.target.value === '1' ? 1 : e.target.value === '2' ? 2 : undefined,
+                          },
+                          true,
+                        )
+                      }
+                    >
+                      <option value="">
+                        Авто · {lowerStaff(n, track.splitPitch) ? 'нижний' : 'верхний'}
+                      </option>
+                      <option value="1">Верхний</option>
+                      <option value="2">Нижний</option>
+                    </select>
+                  </Field>
+                )}
                 <Field
                   name="Струна / лад"
                   help="Nota подбирает удобные позиции с учётом строя и занятых струн. «Авто» с прочерком означает, что позиция не найдена. Выберите пару вручную, чтобы закрепить её."
@@ -224,16 +250,20 @@ export function Inspector({
         </Field>
         <Field
           name="Размер"
-          help="При создании проекта Nota ищет регулярные акценты на 3 или 4 доли. Если данных мало, используются 4/4 и начальный темп 120 BPM. Сверьте сетку с записью до квантования."
+          help="При создании проекта Nota ищет регулярные акценты на 3 или 4 доли. Если данных мало, используются 4/4 и начальный темп 120 BPM. Размеры с восьмыми выберите вручную. BPM обозначает четверти в минуту."
         >
           <select
-            value={project.meter}
-            onChange={(e) => commit({ ...project, meter: +e.target.value })}
+            value={meterLabel(project)}
+            onChange={(e) => {
+              const [meter, unit] = e.target.value.split('/').map(Number)
+              commit({ ...project, meter, beatType: unit === 8 ? 8 : 4 })
+            }}
           >
             {Array.from({ length: 16 }, (_, i) => (
-              <option value={i + 1} key={i}>
-                {i + 1}/4
-              </option>
+              <option key={i}>{i + 1}/4</option>
+            ))}
+            {[3, 6, 9, 12].map((m) => (
+              <option key={m + 'e'}>{m}/8</option>
             ))}
           </select>
         </Field>
@@ -270,6 +300,44 @@ export function Inspector({
           </select>
         </Field>
       </section>
+      {!track.percussion && (
+        <section>
+          <h3>Нотная запись</h3>
+          <Field
+            name="Ключи"
+            help="Для фортепиано автоматически показываются два стана. Верхний читается в скрипичном ключе, нижний в басовом. Можно оставить один ключ для всей дорожки."
+          >
+            <select
+              value={track.staffMode ?? ''}
+              onChange={(e) =>
+                update({ staffMode: (e.target.value as 'treble' | 'bass' | 'grand') || undefined })
+              }
+            >
+              <option value="">Авто</option>
+              <option value="grand">Два ключа</option>
+              <option value="treble">Скрипичный</option>
+              <option value="bass">Басовый</option>
+            </select>
+          </Field>
+          {staffMode(track) === 'grand' && (
+            <Field
+              name="Разделение"
+              help="Указанная нота и всё, что выше, попадёт на верхний стан. Нижние ноты попадут на басовый. Это граница по высоте. Для отдельной ноты её можно изменить в поле «Стан ноты»."
+            >
+              <select
+                value={track.splitPitch ?? 60}
+                onChange={(e) => update({ splitPitch: Number(e.target.value) })}
+              >
+                {Array.from({ length: 25 }, (_, i) => (
+                  <option key={i} value={48 + i}>
+                    {label(i + 48)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+        </section>
+      )}
       {!track.percussion && (
         <section>
           <h3>Аппликатура</h3>

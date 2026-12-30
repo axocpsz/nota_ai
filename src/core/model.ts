@@ -23,6 +23,7 @@ export type Note = Detection & {
   duration: number
   string?: number
   fret?: number
+  staff?: 1 | 2
   pinned?: boolean
 }
 export type Guitar = {
@@ -37,6 +38,8 @@ export type Track = {
   id: string
   name: string
   program: number
+  staffMode?: 'grand' | 'treble' | 'bass'
+  splitPitch?: number
   percussion?: boolean
   mute: boolean
   solo: boolean
@@ -53,6 +56,7 @@ export type Project = {
   title: string
   bpm: number
   meter: number
+  beatType?: 4 | 8
   key: string
   tracks: Track[]
 }
@@ -112,6 +116,12 @@ export function timecode(s: number) {
     .map((n) => String(n).padStart(2, '0'))
     .join(':')
 }
+export const barQuarters = (p: Project) => (p.meter * 4) / (p.beatType ?? 4)
+export function clickQuarters(p: Project) {
+  if (p.beatType !== 8) return 1
+  return p.meter >= 6 && p.meter % 3 === 0 ? 1.5 : 0.5
+}
+export const meterLabel = (p: Project) => p.meter + '/' + (p.beatType ?? 4)
 export const gridSeconds = (bpm: number, division: number) =>
   division > 0 ? 240 / bpm / division : 0
 export function snap(t: number, step: number, strength = 100) {

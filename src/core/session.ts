@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import {
   id,
   newProject,
+  barQuarters,
   newTrack,
   note,
   clamp,
@@ -293,7 +294,7 @@ export const useSession = create<Session>((set, get) => ({
     const change = (
       { up: 1, down: -1, octaveUp: 12, octaveDown: -12 } as Partial<Record<Action, number>>
     )[action]
-    const bar = (60 * project.meter) / project.bpm
+    const bar = (60 * barQuarters(project)) / project.bpm
     const delta = (
       { left: -(step || 0.01), right: step || 0.01, jumpLeft: -bar, jumpRight: bar } as Partial<
         Record<Action, number>
