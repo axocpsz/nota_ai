@@ -5,6 +5,7 @@
 mod cache;
 pub mod engine;
 mod models;
+mod piano;
 pub mod saves;
 
 use std::fs::{self, File, Metadata};

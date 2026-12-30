@@ -36,7 +36,8 @@ import {
   type Sources,
 } from './services/projects'
 import { openFile, fullScreen, saveFile } from './services/files'
-import { recognitionDefaults, recognize } from './services/recognition'
+import { pianoAvailable } from './services/pianoModel'
+import { recognitionDefaults, recognize, usesPiano } from './services/recognition'
 import splash from '../assets/branding/splash.svg'
 
 type Pending = { clip: Clip; kind: 'new' | 'add' | 'retry' }
@@ -60,6 +61,23 @@ export default function App() {
   const [progress, report] = useState<Progress>()
   const [pending, prepare] = useState<Pending>()
   const [options, configure] = useState(recognitionDefaults)
+  useEffect(() => {
+    let current = true
+    const check = () =>
+      void pianoAvailable()
+        .then((hasPiano) => {
+          if (current) configure((s) => (s.hasPiano === hasPiano ? s : { ...s, hasPiano }))
+        })
+        .catch(() => {})
+    check()
+    window.addEventListener('focus', check)
+    window.addEventListener('nota-models', check)
+    return () => {
+      current = false
+      window.removeEventListener('focus', check)
+      window.removeEventListener('nota-models', check)
+    }
+  }, [dialog])
   const [region, change] = useState<Region>()
   const [selection, range] = useState<Region>()
   const [grid, setGrid] = useState(16),
@@ -200,7 +218,7 @@ export default function App() {
           options,
           prefs.cache,
           controller.signal,
-          (fraction, stage, drums) => report({ fraction, stage, drums, started }),
+          (fraction, stage, drums, piano) => report({ fraction, stage, drums, piano, started }),
         )
         tracks = result.tracks
         failed = result.failures.length > 0
@@ -290,7 +308,13 @@ export default function App() {
             options,
             prefs.cache,
             (fraction, stage) =>
-              report({ fraction, stage, started, drums: options.mode === 'drums' }),
+              report({
+                fraction,
+                stage,
+                started,
+                piano: usesPiano(options),
+                drums: options.mode === 'drums',
+              }),
             controller.signal,
           )
         : []
@@ -312,7 +336,7 @@ export default function App() {
         t.program =
           ({ piano: 0, electric: 27, acoustic: 25, bass: 33, vocal: 53 } as Record<string, number>)[
             options.mode
-          ] ?? 27
+          ] ?? (usesPiano(options) ? 0 : 27)
         if (options.mode === 'bass') t.guitar.tuning = tunings['Бас 4 · E Standard']
       }
       const keep = <T extends Detection>(notes: T[]) =>
@@ -471,6 +495,7 @@ export default function App() {
         />
       ) : (
         <Home
+          piano={options.hasPiano && options.preferPiano}
           items={items}
           create={() => load(newProject(), new Map())}
           open={() => importFile()}
@@ -504,6 +529,7 @@ export default function App() {
       )}
       {(dialog === 'settings' || dialog === 'models') && (
         <Settings
+          piano={options.hasPiano}
           prefs={prefs}
           set={(patch) => setPrefs((p) => ({ ...p, ...patch }))}
           close={close}

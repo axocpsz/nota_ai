@@ -1,7 +1,7 @@
 import { note, type Track, type Mode } from '../core/model'
 import { reassign } from '../core/session'
 import type { Clips } from './audio'
-import { recognize, recognitionDefaults, type Recognition } from './recognition'
+import { recognize, usesPiano, recognitionDefaults, type Recognition } from './recognition'
 
 export function instrumentMode(t: Track): Mode {
   if (t.percussion) return 'drums'
@@ -29,7 +29,7 @@ export async function analyzeTracks(
   settings: Recognition,
   cache: boolean,
   signal: AbortSignal,
-  report: (fraction: number, stage: string, drums: boolean) => void,
+  report: (fraction: number, stage: string, drums: boolean, piano: boolean) => void,
 ) {
   const jobs = tracks.filter((t) => unscored(t, clips))
   const updated = tracks.slice()
@@ -43,11 +43,14 @@ export async function analyzeTracks(
         (i + value) / jobs.length,
         t.name + ' · ' + (i + 1) + '/' + jobs.length + ' · ' + stage,
         mode === 'drums',
+        usesPiano({ ...settings, mode }),
       )
     try {
       if (clip.peaks.some((v) => v > 0.00003)) {
         const options: Recognition = {
           ...recognitionDefaults,
+          hasPiano: settings.hasPiano,
+          preferPiano: settings.preferPiano,
           mode,
           thresholdMode: settings.thresholdMode,
           threshold: settings.threshold,

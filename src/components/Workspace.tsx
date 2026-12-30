@@ -15,6 +15,7 @@ import {
   Pause,
   Play,
   Plus,
+  Piano,
   Redo2,
   Repeat2,
   Save,
@@ -25,6 +26,7 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-react'
+import { Practice } from './Practice'
 import Editor from '../editor/Editor'
 import { chordAt } from '../music'
 import { useSession } from '../core/session'
@@ -240,9 +242,30 @@ export function Workspace({
   const t = project.tracks[index],
     clip = clips.get(t.audioId ?? '')
   const [view, viewAs] = useState<EditorView>('roll')
+  const [practice, showPractice] = useState(false)
+  const [expanded, expand] = useState(false)
+  const [portion, setPortion] = useState(43)
+  const focus = practice && expanded
+  const stopPractice = () => {
+    showPractice(false)
+    expand(false)
+  }
+  function dragPractice(event: PointerEvent<HTMLDivElement>) {
+    const bounds = event.currentTarget.parentElement!.getBoundingClientRect()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    const target = event.currentTarget
+    target.onpointermove = (move) => {
+      setPortion(clamp(((bounds.bottom - move.clientY) / bounds.height) * 100, 25, 72))
+    }
+    event.currentTarget.onlostpointercapture = () => {
+      target.onpointermove = null
+      target.onlostpointercapture = null
+    }
+  }
   const [fret, showFret] = useState(false)
   useEffect(() => {
     if (t.percussion) {
+      stopPractice()
       viewAs('roll')
       showFret(false)
     }
@@ -257,8 +280,8 @@ export function Workspace({
     return () => window.removeEventListener('resize', resize)
   }, [])
   const small = w < 1110
-  const left = small ? overlay === 'left' : prefs.showLeft,
-    right = small ? overlay === 'right' : prefs.showRight
+  const left = !focus && (small ? overlay === 'left' : prefs.showLeft),
+    right = !focus && (small ? overlay === 'right' : prefs.showRight)
   function resize(e: PointerEvent, side: 'left' | 'right') {
     const start = e.clientX,
       size = prefs[side]
@@ -352,6 +375,7 @@ export function Workspace({
       <div className="workspace-bar">
         <Tool
           label="Список дорожек"
+          disabled={focus}
           aria-pressed={left}
           onClick={() => (small ? openOverlay(left ? '' : 'left') : setPrefs({ showLeft: !left }))}
         >
@@ -363,17 +387,39 @@ export function Workspace({
               key={v}
               disabled={t.percussion && v !== 'roll'}
               aria-pressed={v === view}
-              onClick={() => viewAs(v)}
+              onClick={() => {
+                if (v !== 'score') stopPractice()
+                viewAs(v)
+              }}
             >
               {{ roll: 'Piano Roll', score: 'Ноты', tabs: 'Табы' }[v]}
             </button>
           ))}
         </div>
         <Tool
+          label="Падающие ноты"
+          aria-pressed={practice}
+          disabled={t.percussion}
+          onClick={() => {
+            if (practice) stopPractice()
+            else {
+              showFret(false)
+              viewAs('score')
+              showPractice(true)
+              openOverlay('')
+            }
+          }}
+        >
+          <Piano />
+        </Tool>
+        <Tool
           label="Гитарный гриф"
           disabled={t.percussion}
           aria-pressed={fret}
-          onClick={() => showFret(!fret)}
+          onClick={() => {
+            stopPractice()
+            showFret(!fret)
+          }}
         >
           <Guitar />
         </Tool>
@@ -425,6 +471,7 @@ export function Workspace({
         </button>
         <Tool
           label="Инспектор"
+          disabled={focus}
           aria-pressed={right}
           onClick={() =>
             small ? openOverlay(right ? '' : 'right') : setPrefs({ showRight: !right })
@@ -444,7 +491,7 @@ export function Workspace({
           </div>
         )}
         <div className="center">
-          <div className="editor-host">
+          <div className="editor-host" style={focus ? { display: 'none' } : undefined}>
             <Editor
               {...{
                 project,
@@ -469,7 +516,49 @@ export function Workspace({
               }}
             />
           </div>
-          {clip && (
+          {practice && !t.percussion && (
+            <>
+              {!focus && (
+                <div
+                  className="practice-size"
+                  role="separator"
+                  aria-label="Высота клавиатуры"
+                  aria-orientation="horizontal"
+                  tabIndex={0}
+                  aria-valuenow={Math.round(portion)}
+                  aria-valuemin={25}
+                  aria-valuemax={72}
+                  onPointerDown={dragPractice}
+                  onKeyDown={(event) => {
+                    if (['ArrowUp', 'ArrowDown'].includes(event.key)) {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      setPortion(clamp(portion + (event.key === 'ArrowUp' ? 5 : -5), 25, 72))
+                    }
+                  }}
+                />
+              )}
+              <div
+                className="practice-host"
+                style={{
+                  height: focus
+                    ? '100%'
+                    : 'clamp(132px, ' + portion + '%, max(132px, 100% - 155px))',
+                }}
+              >
+                <Practice
+                  track={t}
+                  project={project}
+                  time={time}
+                  seek={seek}
+                  preview={preview}
+                  expanded={expanded}
+                  toggle={() => expand(!expanded)}
+                />
+              </div>
+            </>
+          )}
+          {clip && !practice && (
             <div className="lower">
               <button className="wave-toggle" onClick={() => showWave(!wave)}>
                 {wave ? <ChevronDown /> : <ChevronUp />}

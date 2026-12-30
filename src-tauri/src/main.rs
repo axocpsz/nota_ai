@@ -3,6 +3,7 @@
 use tauri::Manager;
 
 mod engine;
+mod piano;
 mod saves;
 mod storage;
 
@@ -42,6 +43,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             open_model_reference,
+            piano::piano_available,
+            piano::read_piano,
             engine::engine_available,
             engine::engine_prepare,
             engine::engine_append,

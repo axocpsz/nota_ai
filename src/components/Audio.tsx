@@ -3,7 +3,7 @@ import { useMemo, useEffect, useRef, useState } from 'react'
 import { Minus, Plus, Scissors, AudioLines } from 'lucide-react'
 import { type Clip } from '../services/audio'
 import { modes, clamp, timecode, type Mode } from '../core/model'
-import type { Recognition } from '../services/recognition'
+import { usesPiano, type Recognition } from '../services/recognition'
 import { Field, Modal, Num, Range, Tool } from './ui'
 import '../styles/audio.css'
 export type Region = [number, number]
@@ -137,7 +137,7 @@ export function Wave({ clip, time, seek, region, change, mini }: WaveProps) {
   )
 }
 const modeHelp: Record<Mode, string> = {
-  auto: 'Начните с этого режима, если сомневаетесь. Basic Pitch ищет и одиночные ноты, и аккорды. Инструмент нужно выбрать вручную, если важен его тембр.',
+  auto: 'Если установлена Piano CRNN, режим «Авто» ориентирован на фортепиано. Иначе используется Basic Pitch. Для других инструментов укажите профиль вручную.',
   mono: 'Для мелодии без аккордов. В каждый момент Nota выбирает одну наиболее заметную ноту. Если теряются звуки аккорда, выберите «Полифония».',
   poly: 'Для аккордов и нескольких голосов. Basic Pitch ищет сразу несколько высот. Если в записи играет группа, ноты разных инструментов попадут на одну дорожку.',
   electric:
@@ -146,7 +146,7 @@ const modeHelp: Record<Mode, string> = {
     'Для чистой гитары, переборов и аккордов. Nota ограничивает диапазон высот и ищет изменения тона на струнах. Проверьте строй в разделе «Аппликатура».',
   bass: 'Для басовой партии. Nota ограничивает поиск низким и средним регистром. Для новой дорожки выбран четырёхструнный бас. Строй можно изменить в инспекторе.',
   piano:
-    'Для аккордов и мелодии на фортепиано. Basic Pitch ищет несколько нот одновременно в диапазоне 88 клавиш. Партии обеих рук попадут на одну дорожку. В «Нотах» у фортепиано два ключа с разделением по высоте.',
+    'Для аккордов и мелодии на фортепиано. Поиск одновременных нот в диапазоне 88 клавиш. Партии обеих рук попадут на одну дорожку. В «Нотах» у фортепиано два ключа с разделением по высоте.',
   vocal:
     'Для сольного голоса. Nota отслеживает одну ведущую ноту в диапазоне вокала. Для нескольких голосов попробуйте «Полифония».',
   drums:
@@ -248,6 +248,23 @@ export function ImportAudio({
           ))}
         </select>
       </Field>
+      {(options.mode === 'auto' || options.mode === 'piano') && (
+        <Field
+          name="Модель нот"
+          help="Piano CRNN ищет начало, конец и силу нажатия каждой клавиши. Для неё установите веса через «Модели». Basic Pitch работает с разными инструментами и требует меньше памяти."
+        >
+          <select
+            disabled={!options.hasPiano}
+            value={options.hasPiano && options.preferPiano ? 'piano' : 'basic'}
+            onChange={(e) => patch({ preferPiano: e.target.value === 'piano' })}
+          >
+            <option value="piano" disabled={!options.hasPiano}>
+              Piano CRNN
+            </option>
+            <option value="basic">Basic Pitch</option>
+          </select>
+        </Field>
+      )}
       {drums && (
         <p>Для отдельной партии ударных. Поддерживаются бочка, малый барабан и закрытый хай-хэт.</p>
       )}
@@ -301,7 +318,9 @@ export function ImportAudio({
         help={
           drums
             ? 'Задаёт, насколько резко должна вырасти громкость, чтобы Nota отметила удар. Уменьшите порог, если пропадают тихие удары. Увеличьте, если появляются лишние.'
-            : 'Nota пропускает ноты со средней оценкой модели ниже порога. Повысьте порог, если есть лишние ноты. Понизьте, если пропадают тихие. Процент не показывает точность распознавания.'
+            : usesPiano(options)
+              ? 'Piano CRNN оценивает начало нажатия. Повысьте порог, если есть лишние ноты. Понизьте, если пропадают тихие. Процент не показывает точность распознавания.'
+              : 'Nota пропускает ноты со средней оценкой модели ниже порога. Повысьте порог, если есть лишние ноты. Понизьте, если пропадают тихие. Процент не показывает точность распознавания.'
         }
       >
         <Range
@@ -407,7 +426,13 @@ export function ImportAudio({
     </Modal>
   )
 }
-export type Progress = { fraction: number; stage: string; started: number; drums?: boolean }
+export type Progress = {
+  fraction: number
+  stage: string
+  started: number
+  drums?: boolean
+  piano?: boolean
+}
 export function Analysis({ progress, cancel }: { progress: Progress; cancel?: () => void }) {
   const { fraction, stage, started } = progress
   const eta =
@@ -434,7 +459,15 @@ export function Analysis({ progress, cancel }: { progress: Progress; cancel?: ()
         <b>{Math.floor(fraction * 100)}%</b>
       </div>
       <div className="row">
-        <small>{cancel ? (progress.drums ? 'DSP · CPU' : 'Basic Pitch · CPU') : 'Локально'}</small>
+        <small>
+          {cancel
+            ? progress.drums
+              ? 'DSP · CPU'
+              : progress.piano
+                ? 'Piano CRNN · CPU'
+                : 'Basic Pitch · CPU'
+            : 'Локально'}
+        </small>
         <div className="grow" />
         <small>{eta !== null ? 'Осталось ≈ ' + eta + ' с' : 'Подготовка…'}</small>
       </div>

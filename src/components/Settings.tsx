@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
+import { pianoSize, selectPianoFile, readPiano } from '../services/pianoModel'
 import references from './modelReferences.json'
 import { useEffect, useState } from 'react'
 import { FolderOpen, ShieldCheck } from 'lucide-react'
@@ -17,12 +18,14 @@ export function Settings({
   prefs,
   set,
   close,
+  piano,
   models = false,
   separate,
 }: {
   prefs: Prefs
   set: (change: Partial<Prefs>) => void
   close: () => void
+  piano: boolean
   models?: boolean
   separate: () => void
 }) {
@@ -37,6 +40,7 @@ export function Settings({
     tell('')
     try {
       refresh(await task())
+      window.dispatchEvent(new Event('nota-models'))
     } catch (e) {
       tell(String(e))
     } finally {
@@ -181,13 +185,13 @@ export function Settings({
             </select>
           </Field>
           <p>
-            Смена режима задаёт новый лимит PCM и частоту обновления курсора. Basic Pitch во всех
-            режимах работает на процессоре с одной и той же моделью.
+            Смена режима задаёт новый лимит PCM и частоту обновления курсора. Обе модели
+            распознавания работают локально на процессоре.
           </p>
           {desktop && (
             <Field
               name="Кэш распознавания"
-              help="Nota сохраняет найденные ноты на диске. При повторном анализе того же звука с теми же настройками Basic Pitch может пропустить вычисления. Очистить кэш можно на вкладке «Диски»."
+              help="Nota сохраняет найденные ноты на диске. При повторном анализе того же звука с той же моделью и настройками Nota может пропустить вычисления. Очистить кэш можно на вкладке «Диски»."
             >
               <input
                 type="checkbox"
@@ -200,6 +204,82 @@ export function Settings({
       )}
       {tab === 'Модели' && (
         <>
+          <div className="row">
+            <h3>Piano CRNN</h3>
+            <div className="grow" />
+            <small>{piano ? 'Доступна' : 'Нужны веса'}</small>
+          </div>
+          <p>
+            Основная модель для «Авто» и «Фортепиано» после установки. Определяет высоту, начало,
+            конец и силу нажатия 88 клавиш. Педаль пока не записывается.
+          </p>
+          <Field name="Размер">{bytes(pianoSize)} · ONNX · CPU</Field>
+          <Field name="Источник">Q. Kong · Ossia · CC BY 4.0</Field>
+          {desktop ? (
+            <>
+              <p>
+                Сначала выберите папку на вкладке «Диски». В установщике Piano CRNN укажите ту же
+                исходную папку. После установки вернитесь в Nota.
+              </p>
+              {storage?.models.path && (
+                <small style={{ overflowWrap: 'anywhere' }}>
+                  Каталог весов · {storage.models.path}
+                </small>
+              )}
+              <button
+                className="quiet"
+                onClick={() =>
+                  void invoke('open_model_reference', {
+                    url: references.find((r) => r.url.endsWith('/models-1'))!.url,
+                  }).catch(() => tell('Не удалось открыть GitHub'))
+                }
+              >
+                Установщики весов на GitHub ↗
+              </button>
+            </>
+          ) : (
+            <Field name="Веса на сеанс">
+              <input
+                aria-label="Веса на сеанс"
+                type="file"
+                accept=".onnx"
+                disabled={busy}
+                onChange={async (event) => {
+                  const file = event.target.files?.[0]
+                  if (!file) return
+                  wait(true)
+                  try {
+                    await selectPianoFile(file)
+                    window.dispatchEvent(new Event('nota-models'))
+                    tell('Модель загружена на этот сеанс')
+                  } catch (e) {
+                    tell(String(e))
+                  } finally {
+                    wait(false)
+                  }
+                }}
+              />
+            </Field>
+          )}
+          {piano && (
+            <button
+              className="quiet"
+              disabled={busy}
+              onClick={async () => {
+                wait(true)
+                try {
+                  await readPiano()
+                  tell('Piano CRNN · SHA-256 совпадает')
+                } catch (e) {
+                  tell(String(e))
+                } finally {
+                  wait(false)
+                }
+              }}
+            >
+              Проверить Piano CRNN
+            </button>
+          )}
           <div className="row">
             <i className="status-dot" />
             <h3>Basic Pitch</h3>
@@ -229,8 +309,8 @@ export function Settings({
           </button>
           <h3>Другие модели и исследования</h3>
           <p>
-            Только ссылки на источники. Эти модели не установлены, их точность в Nota ещё не
-            проверена. Открытие страницы не отправляет запись.
+            Для Aria-AMT, YourMT3+ и TabCNN+ доступны только ссылки. Открытие страницы не отправляет
+            запись.
           </p>
           <div className="model-references">
             {references.map(({ name, info, url }) => (

@@ -1,3 +1,5 @@
+import { pianoHash, readPiano } from './pianoModel'
+import { pianoRate, sampleRate } from '../analysis/windows'
 import { automaticThreshold } from '../analysis/threshold'
 import { invoke } from '@tauri-apps/api/core'
 import { transcribe, type AnalysisOptions, type Detection } from '../analysis'
@@ -8,6 +10,8 @@ import { detection } from './projects'
 import { desktop } from './files'
 export const recognitionDefaults = {
   mode: 'auto' as Mode,
+  hasPiano: false,
+  preferPiano: true,
   thresholdMode: 'auto' as 'auto' | 'manual',
   threshold: 0.4,
   attack: 0.4,
@@ -19,6 +23,13 @@ export const recognitionDefaults = {
   overdrive: 'off' as 'off' | 'auto' | 'on',
 }
 export type Recognition = typeof recognitionDefaults
+export function usesPiano(settings: Recognition) {
+  return (
+    settings.hasPiano &&
+    settings.preferPiano &&
+    (settings.mode === 'auto' || settings.mode === 'piano')
+  )
+}
 async function getKey(samples: Float32Array, options: AnalysisOptions) {
   const bytes = await crypto.subtle.digest('SHA-256', samples.buffer as ArrayBuffer)
   const info = new TextEncoder().encode(
@@ -37,9 +48,12 @@ export async function recognize(
   report: (value: number, stage: string) => void,
   signal: AbortSignal,
 ) {
-  const { thresholdMode, attack, ...params } = settings
+  const { thresholdMode, attack, hasPiano, preferPiano, ...params } = settings
+  const piano = usesPiano(settings)
+  const rate = piano ? pianoRate : sampleRate
   const options = {
     ...params,
+    model: piano ? pianoHash : undefined,
     threshold:
       params.mode === 'drums'
         ? attack
@@ -48,7 +62,7 @@ export async function recognize(
           : params.threshold,
   }
   report(0, 'Подготовка сигнала')
-  const samples = await prepare(clip.buffer, start, end, options.normalize, options.denoise)
+  const samples = await prepare(clip.buffer, start, end, options.normalize, options.denoise, rate)
   signal.throwIfAborted()
   if (options.mode === 'drums') {
     const { drums } = await import('../analysis/drums')
@@ -69,7 +83,7 @@ export async function recognize(
           parsed.success &&
           parsed.data.every(
             (n) =>
-              n.confidence !== null && n.end > n.start && n.end <= samples.length / 22050 + 0.01,
+              n.confidence !== null && n.end > n.start && n.end <= samples.length / rate + 0.01,
           )
         )
           return parsed.data as Detection[]
@@ -78,7 +92,10 @@ export async function recognize(
       /* An unavailable cache must not prevent inference. */
     }
   }
-  const notes = await transcribe(samples, options, (v) => report(v, stage), signal)
+  if (piano) report(0, 'Проверка Piano CRNN')
+  const weights = piano ? await readPiano() : undefined
+  signal.throwIfAborted()
+  const notes = await transcribe(samples, options, (v) => report(v, stage), signal, weights)
   if (key && !signal.aborted)
     await invoke('write_cache', { key, value: JSON.stringify(notes) }).catch(() => undefined)
   return notes
