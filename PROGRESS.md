@@ -2,9 +2,13 @@
 
 **30 декабря 2026 года. [Опубликована предварительная версия 0.1.3](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.3).** Сквозной сценарий от записи до MIDI реализован. Этапы 3–9 выполнены частично. Критерии версии 1.0 остаются в [TODO.md](TODO.md).
 
+## Подготовка 0.1.4
+
+Ветка fix/stem-transcription. Пакетное распознавание после Demucs, анализ ранее пустых партий, два режима порога и справочные ссылки. Сборка фронтенда и 76 модульных тестов прошли. Проверена передача событий шести выходов CPU в MIDI. Веса Basic Pitch прежние. Требуется отдельная оценка ошибок на тихих дорожках. Следующий шаг — проверка архива и установщика Windows.
+
 ## Сохранение в GitHub
 
-Репозиторий [axocpsz/nota_ai](https://github.com/axocpsz/nota_ai) публичный. Тег preview-0.1.3 указывает на последний проверенный push кода [ebaa65a](https://github.com/axocpsz/nota_ai/commit/ebaa65ac46d164d97d58f889dcc1aa83f59fdec361cbe4f4b7d02b7dda935fac). [PR №4](https://github.com/axocpsz/nota_ai/pull/4) объединён в main коммитом [d76bf56](https://github.com/axocpsz/nota_ai/commit/d76bf5651444fcff4f413e8bb72422980a3e9e37dcca63f6ba1309d182b904c8). Разрешены предварительные выпуски 0.1.2 и 0.1.3. В проекте сохранены только три профиля. Создание новых субагентов запрещено. До начала работы сверяйте git fetch origin, git status -sb и git log -5 --oneline --decorate.
+Репозиторий [axocpsz/nota_ai](https://github.com/axocpsz/nota_ai) публичный. Тег preview-0.1.3 указывает на последний проверенный push кода [ebaa65a](https://github.com/axocpsz/nota_ai/commit/ebaa65ac46d164d97d58f889dcc1aa83f59fdec361cbe4f4b7d02b7dda935fac). [PR №4](https://github.com/axocpsz/nota_ai/pull/4) объединён в main коммитом [d76bf56](https://github.com/axocpsz/nota_ai/commit/d76bf5651444fcff4f413e8bb72422980a3e9e37dcca63f6ba1309d182b904c8). Разрешены предварительные выпуски 0.1.2, 0.1.3 и 0.1.4. В проекте сохранены только три профиля. Создание новых субагентов запрещено. До начала работы сверяйте git fetch origin, git status -sb и git log -5 --oneline --decorate.
 
 ## Изменения 0.1.3
 
