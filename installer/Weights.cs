@@ -211,6 +211,8 @@ internal sealed class WeightInstaller : Form
     [STAThread]
     static int Main(string[] args)
     {
+        // Use the OS protocol policy on Windows 11 even for the inbox compiler.
+        ServicePointManager.SecurityProtocol = SecurityProtocolType.SystemDefault;
         if (args.Length == 1 && args[0] == "--self-test") {
             int result = Check();
             using (var window = new WeightInstaller()) {

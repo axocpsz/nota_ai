@@ -85,6 +85,28 @@ jobs:
         timeout-minutes: 3
         run: node docs/ci/smoke.mjs "$env:RUNNER_TEMP/Portable Nota/nota.exe"
 
+      - name: Check optional Piano CRNN transport in WebView2
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          $config = Join-Path $env:APPDATA 'io.github.axocpsz.nota\storage-v1.json'
+          $root = Join-Path $env:RUNNER_TEMP 'Piano Test'
+          $folder = Join-Path $root 'Nota\Models'
+          New-Item -ItemType Directory -Force $folder | Out-Null
+          $model = Join-Path $folder 'piano_transcription.onnx'
+          $url = 'https://huggingface.co/ossia-music/piano-transcription-onnx/resolve/909c172ce0fc045c2953644aa7b9c85a7d428447/piano_transcription.onnx'
+          curl.exe -fsSL --max-time 120 --retry 1 $url -o $model
+          if ($LASTEXITCODE -ne 0) {
+            Write-Output '::warning::Model host unavailable. Skipped optional large IPC check.'
+            exit 0
+          }
+          if ((Get-FileHash $model).Hash -ne '0e451a3dc04c4eba1b7ba980264ccaeafe45b115252d3d5892bbc5764c45356e') { throw 'Incorrect checkpoint hash' }
+          New-Item -ItemType Directory -Force (Split-Path $config) | Out-Null
+          @{models = $root} | ConvertTo-Json | Set-Content -Encoding utf8NoBOM $config
+          $env:NOTA_CHECK_PIANO = '1'
+          node docs/ci/smoke.mjs "$env:RUNNER_TEMP/Portable Nota/nota.exe"
+
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: package
