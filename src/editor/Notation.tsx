@@ -357,7 +357,7 @@ function Staff({
       if ((to - through) / beat < 0.24) return
       const d = nearest((to - through) / beat)
       const before = x(to) - padding,
-        after = Math.max(lastEdge + 15, x(through) + 8)
+        after = Math.max(lastEdge + 15, x(through))
       if (after > before) return
       const midpoint = clamp(x((through + to) / 2), after, before)
       const whole = !groups.length || d.base === 4
