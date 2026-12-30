@@ -42,11 +42,27 @@ try {
     await delay(250)
   }
   if (!browser) throw new Error('No Tauri page appeared in the WebView2 process')
-  const page = browser
-    .contexts()
-    .flatMap((ctx) => ctx.pages())
-    .find((p) => p.url().includes('tauri.localhost'))
-  if (!page) throw new Error('Nota WebView2 target was lost')
+  // The target may be listed by WebView2 before Playwright has received
+  // the initial frame navigation. Wait for the app document on this port.
+  let page
+  while (Date.now() < deadline) {
+    if (proc.exitCode !== null) throw new Error(`Nota exited with code ${proc.exitCode}`)
+    page = browser
+      .contexts()
+      .flatMap((ctx) => ctx.pages())
+      .find((p) => !p.isClosed() && p.url().includes('tauri.localhost'))
+    if (
+      page &&
+      (await page
+        .getByRole('button', { name: 'Модели', exact: true })
+        .isVisible()
+        .catch(() => false))
+    )
+      break
+    page = undefined
+    await delay(250)
+  }
+  if (!page) throw new Error('The Nota home screen did not finish loading in WebView2')
   page.setDefaultTimeout(15000)
   page.on('pageerror', (e) => console.error(e.message))
   await page.getByRole('button', { name: 'Модели', exact: true }).click()
