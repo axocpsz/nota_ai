@@ -1,15 +1,29 @@
 #!/usr/bin/env bash
-# Reuse tested Windows artifacts. Only tagged commits of this private repository qualify.
+# Only release verified PR artifacts. Public releases require explicit manual dispatch.
 set -euo pipefail
 repo="repos/$GITHUB_REPOSITORY"
-[[ "$GITHUB_REF_NAME" =~ ^preview-[0-9]+\.[0-9]+\.[0-9]+([.-][0-9]+)?$ ]]
-[[ "$(gh api "$repo" --jq .private)" == true ]]
 [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+tag="$GITHUB_REF_NAME"
+sha="$GITHUB_SHA"
+private=$(gh api "$repo" --jq .private)
+if [[ "$private" == false ]]; then
+  [[ "$GITHUB_REPOSITORY" == axocpsz/nota_ai && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
+  [[ "$GITHUB_REF" == refs/heads/main ]]
+  tag="${PUBLIC_TAG:-}"
+  [[ "$tag" == preview-0.1.2 || "$tag" == preview-0.1.3 ]]
+  sha=$(git rev-parse --verify "refs/tags/$tag^{commit}")
+  git merge-base --is-ancestor "$sha" HEAD
+  [[ "$(git show "$sha:package.json" | jq -r .version)" == "${tag#preview-}" ]]
+else
+  [[ "$private" == true && "$GITHUB_REF" == refs/tags/preview-* ]]
+fi
+[[ "$tag" =~ ^preview-[0-9]+\.[0-9]+\.[0-9]+([.-][0-9]+)?$ ]]
+[[ "$(gh api "$repo/git/ref/tags/$tag" --jq .object.sha)" == "$sha" ]]
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-gh api "$repo/actions/runs?head_sha=$GITHUB_SHA&event=pull_request" > "$work/runs.json"
+gh api "$repo/actions/runs?head_sha=$sha&event=pull_request" > "$work/runs.json"
 checked_run() {
-  jq -er --arg path ".github/workflows/$1.yml" --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+  jq -er --arg path ".github/workflows/$1.yml" --arg sha "$sha" --arg repo "$GITHUB_REPOSITORY" '
     [.workflow_runs[] | select(.path==$path and .event=="pull_request" and
       .head_repository.full_name==$repo and .head_sha==$sha)] |
     max_by(.id) | select(.conclusion=="success") | .id' "$work/runs.json"
@@ -39,14 +53,14 @@ for asset in Nota-Setup-x64.exe Nota-Portable-x64.zip; do
 done
 sha256sum Nota-Setup-x64.exe Nota-Portable-x64.zip Nota-Engine-cpu-x64.zip > SHA256SUMS.txt
 cat > notes.md <<END
-[Инструкция по использованию Nota](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/USER_GUIDE.md) · [Как настроить распознавание](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/USER_GUIDE.md#параметры-сигнала)
+[Инструкция по использованию Nota](https://github.com/$GITHUB_REPOSITORY/blob/$sha/docs/USER_GUIDE.md) · [Как настроить распознавание](https://github.com/$GITHUB_REPOSITORY/blob/$sha/docs/USER_GUIDE.md#параметры-сигнала)
 
 Предварительная версия для Windows 11 x64. Установщик включает WebView2, а переносной версии нужен установленный WebView2. Файлы пока без цифровой подписи.
 
-Для распознавания нот достаточно приложения. Отдельный модуль CPU распакуйте рядом с nota.exe. Веса Demucs в комплект не входят и предназначены только для научных целей. [Установка и ограничения](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/models/DEMUCS.md).
+Для распознавания нот достаточно приложения. Отдельный модуль CPU распакуйте рядом с nota.exe. Веса Demucs в комплект не входят и предназначены только для научных целей. [Установка и ограничения](https://github.com/$GITHUB_REPOSITORY/blob/$sha/docs/models/DEMUCS.md).
 
 [Сборка приложения](https://github.com/$GITHUB_REPOSITORY/actions/runs/$windows) · [Сборка модуля](https://github.com/$GITHUB_REPOSITORY/actions/runs/$engine)
 END
-gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-  --title "Nota ${GITHUB_REF_NAME#preview-} · Windows x64" --notes-file notes.md \
+gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+  --title "Nota ${tag#preview-} · Windows x64" --notes-file notes.md \
   Nota-Setup-x64.exe Nota-Portable-x64.zip Nota-Engine-cpu-x64.zip SHA256SUMS.txt
