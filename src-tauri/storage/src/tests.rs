@@ -192,3 +192,85 @@ fn never_follows_symbolic_links_during_cleanup_or_writes() {
     symlink(temp.path(), selected.join("Nota")).unwrap();
     assert!(store.choose(Kind::Cache, selected).is_err());
 }
+
+#[test]
+fn piano_checks_only_the_selected_folder_and_preserves_invalid_files() {
+    let (temp, mut store) = setup();
+    assert!(!store.piano_available().unwrap());
+    assert!(store.read_piano().is_err());
+    let selected = new_volume(&temp, "инструменты");
+    fs::write(selected.join(piano::NAME), b"outside").unwrap();
+    store.choose(Kind::Models, selected.clone()).unwrap();
+    assert!(!store.piano_available().unwrap());
+    let models = directory(&store, Kind::Models);
+    assert_eq!(models, selected.join("Nota").join("Models"));
+    let file = models.join(piano::NAME);
+    fs::write(&file, b"incomplete").unwrap();
+    fs::write(models.join("ignored.onnx"), b"foreign").unwrap();
+    assert!(!store.piano_available().unwrap());
+    assert!(store.read_piano().is_err());
+    assert_eq!(store.info().unwrap().models.used_bytes, 10);
+    assert!(
+        store
+            .choose(Kind::Models, new_volume(&temp, "new"))
+            .is_err()
+    );
+    assert_eq!(fs::read(file).unwrap(), b"incomplete");
+    assert_eq!(directory(&store, Kind::Models), models);
+}
+
+#[test]
+fn piano_rejects_correctly_sized_but_unverified_data() {
+    let (temp, mut store) = setup();
+    store
+        .choose(Kind::Models, new_volume(&temp, "local"))
+        .unwrap();
+    let path = directory(&store, Kind::Models).join(piano::NAME);
+    File::create(path).unwrap().set_len(piano::SIZE).unwrap();
+    assert!(store.piano_available().unwrap());
+    assert!(
+        store
+            .read_piano()
+            .unwrap_err()
+            .to_string()
+            .contains("SHA-256")
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn piano_does_not_follow_links() {
+    use std::os::unix::fs::symlink;
+    let (temp, mut store) = setup();
+    store
+        .choose(Kind::Models, new_volume(&temp, "local"))
+        .unwrap();
+    let target = temp.path().join("other.onnx");
+    File::create(&target).unwrap().set_len(piano::SIZE).unwrap();
+    symlink(target, directory(&store, Kind::Models).join(piano::NAME)).unwrap();
+    assert!(store.piano_available().is_err());
+    assert!(store.read_piano().is_err());
+}
+
+#[test]
+#[ignore = "Requires the optional ONNX file at NOTA_TEST_PIANO"]
+fn verified_piano_survives_model_move_and_restart() {
+    let (temp, mut store) = setup();
+    store
+        .choose(Kind::Models, new_volume(&temp, "old"))
+        .unwrap();
+    let original = directory(&store, Kind::Models).join(piano::NAME);
+    let source = std::env::var_os("NOTA_TEST_PIANO").expect("NOTA_TEST_PIANO");
+    fs::copy(source, &original).unwrap();
+    assert!(store.piano_available().unwrap());
+    assert_eq!(store.read_piano().unwrap().len() as u64, piano::SIZE);
+    store
+        .choose(Kind::Models, new_volume(&temp, "new"))
+        .unwrap();
+    assert!(!original.exists());
+    let roots = store.roots.clone();
+    drop(store);
+    let reopened = Storage::open(roots).unwrap();
+    assert_eq!(reopened.info().unwrap().models.used_bytes, piano::SIZE);
+    assert_eq!(reopened.read_piano().unwrap().len() as u64, piano::SIZE);
+}

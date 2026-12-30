@@ -1,5 +1,6 @@
 import {
   copyWindow,
+  pianoWindow,
   type AnalysisOptions,
   type Detection,
   type InputMessage,
@@ -15,6 +16,7 @@ export async function transcribe(
   options: AnalysisOptions,
   progress: (fraction: number) => void,
   signal: AbortSignal,
+  piano?: ArrayBuffer,
 ): Promise<Detection[]> {
   signal.throwIfAborted()
   if (!samples.length) throw new Error('Для анализа выберите непустой фрагмент')
@@ -46,7 +48,7 @@ export async function transcribe(
             resolve(data.notes)
           } else {
             if (data.offset > 0) progress(data.offset / samples.length)
-            const block = copyWindow(samples, data.offset)
+            const block = (piano ? pianoWindow : copyWindow)(samples, data.offset)
             worker.postMessage({ type: 'block', block } satisfies InputMessage, [block.buffer])
           }
         } catch (error) {
@@ -54,7 +56,10 @@ export async function transcribe(
         }
       }
       progress(0)
-      worker.postMessage({ type: 'init', options, length: samples.length } satisfies InputMessage)
+      worker.postMessage(
+        { type: 'init', options, length: samples.length, piano } satisfies InputMessage,
+        piano ? [piano] : [],
+      )
     })
   } finally {
     signal.removeEventListener('abort', abort)

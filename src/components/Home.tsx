@@ -16,6 +16,7 @@ import cassette from '../../assets/images/cassette.svg'
 import { Mark, Tool } from './ui'
 import '../styles/home.css'
 type Props = {
+  piano: boolean
   items: Recent[]
   create: () => void
   open: () => void
@@ -24,7 +25,16 @@ type Props = {
   resume: (id: string) => void
   remove: (item: Recent) => void
 }
-export default function Home({ items, create, open, settings, models, resume, remove }: Props) {
+export default function Home({
+  piano,
+  items,
+  create,
+  open,
+  settings,
+  models,
+  resume,
+  remove,
+}: Props) {
   return (
     <main className="home">
       <nav>
@@ -121,7 +131,7 @@ export default function Home({ items, create, open, settings, models, resume, re
       <footer>
         <span>
           <i className="status-dot" />
-          Basic Pitch · CPU
+          {piano ? 'Piano CRNN' : 'Basic Pitch'} · CPU
         </span>
         <div className="grow" />
         Локальная обработка

@@ -89,8 +89,8 @@ export async function prepare(
   end: number,
   normalize: boolean,
   denoise: boolean,
+  rate = 22050,
 ) {
-  const rate = 22050
   const duration = Math.min(end, buffer.duration) - start
   if (duration < 0.01) throw new Error('Выберите более длинный участок записи')
   const ctx = new OfflineAudioContext(1, Math.ceil(duration * rate), rate)

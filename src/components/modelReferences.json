@@ -1,7 +1,7 @@
 [
   {
     "name": "High-resolution Piano Transcription",
-    "info": "Фортепиано · высота, начало и конец нот, педаль. Кандидат для проверки на длинных созвучиях.",
+    "info": "Фортепиано · исследование и архитектура Piano CRNN. Nota использует ноты и силу нажатия без педали.",
     "url": "https://github.com/bytedance/piano_transcription"
   },
   {
@@ -20,8 +20,8 @@
     "url": "https://synthtab.dev/"
   },
   {
-    "name": "Songscription",
-    "info": "Онлайн-сервис · авторы описывают собственную модель на базе Transformer. Точная версия для конкретной партитуры неизвестна.",
-    "url": "https://www.songscription.ai/blog/launch-announcement"
+    "name": "Установщики весов Nota",
+    "info": "Piano CRNN, HT Demucs 4 и 6 · Windows x64",
+    "url": "https://github.com/axocpsz/nota_ai/releases/tag/models-1"
   }
 ]

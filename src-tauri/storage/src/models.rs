@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use sha2::{Digest, Sha256};
 use tempfile::NamedTempFile;
 
-use super::{Directory, file_exists, invalid, valid_digest};
+use super::{Directory, file_exists, invalid, piano, valid_digest};
 
 pub(super) fn managed_file(path: &Path) -> bool {
     file_digest(path).is_some()
@@ -18,11 +18,11 @@ pub(super) fn managed_file(path: &Path) -> bool {
 }
 
 pub(super) fn file_digest(path: &Path) -> Option<&str> {
-    let (digest, extension) = path
-        .file_name()?
-        .to_str()?
-        .strip_prefix("nota-model-")?
-        .rsplit_once('.')?;
+    let name = path.file_name()?.to_str()?;
+    if name == piano::NAME {
+        return Some(piano::SHA256);
+    }
+    let (digest, extension) = name.strip_prefix("nota-model-")?.rsplit_once('.')?;
     if matches!(extension, "onnx" | "bin" | "th" | "pt" | "safetensors") && valid_digest(digest) {
         Some(digest)
     } else {
@@ -61,7 +61,13 @@ pub(super) fn copy_verified(from: &Directory, to: &Directory) -> io::Result<Vec<
         let Some(digest) = file_digest(source) else {
             return Ok(());
         };
-        let destination = to.path.join(source.file_name().expect("directory entry"));
+        let name = source.file_name().expect("directory entry");
+        if name == piano::NAME && bytes != piano::SIZE {
+            return Err(invalid(
+                "Неверный размер модели фортепиано. Перенос отменён",
+            ));
+        }
+        let destination = to.path.join(name);
         if file_exists(&destination)? {
             verify(source, digest)?;
             verify(&destination, digest)?;

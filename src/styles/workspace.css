@@ -337,3 +337,28 @@
     padding-inline: 8px;
   }
 }
+.practice-host {
+  flex: none;
+  min-width: 0;
+  overflow: hidden;
+}
+.practice-size {
+  height: 8px;
+  flex-shrink: 0;
+  cursor: row-resize;
+  background: var(--panel);
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+.practice-size:after {
+  content: '';
+  height: 2px;
+  width: 48px;
+  background: var(--muted);
+  border-radius: 1px;
+}
+.practice-size:hover:after,
+.practice-size:focus-visible:after {
+  background: var(--text);
+}

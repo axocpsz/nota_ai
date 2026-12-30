@@ -43,8 +43,17 @@ export interface Detection {
   tentative?: boolean
 }
 
+export const pianoRate = 16000
+export const pianoStep = 8 * pianoRate
+export function pianoWindow(samples: Float32Array, offset: number) {
+  const block = new Float32Array(10 * pianoRate)
+  const from = offset - pianoRate
+  block.set(samples.subarray(Math.max(0, from), from + block.length), Math.max(0, -from))
+  return block
+}
+
 export type InputMessage =
-  | { type: 'init'; options: AnalysisOptions; length: number }
+  | { type: 'init'; options: AnalysisOptions; length: number; piano?: ArrayBuffer }
   | { type: 'block'; block: Float32Array }
 
 export type OutputMessage =
