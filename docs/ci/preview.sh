@@ -10,7 +10,7 @@ if [[ "$private" == false ]]; then
   [[ "$GITHUB_REPOSITORY" == axocpsz/nota_ai && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
   [[ "$GITHUB_REF" == refs/heads/main ]]
   tag="${PUBLIC_TAG:-}"
-  [[ "$tag" == preview-0.1.2 || "$tag" == preview-0.1.3 || "$tag" == preview-0.1.4 ]]
+  [[ "$tag" == preview-0.1.2 || "$tag" == preview-0.1.3 || "$tag" == preview-0.1.4 || "$tag" == preview-0.1.5 ]]
   sha=$(git rev-parse --verify "refs/tags/$tag^{commit}")
   git merge-base --is-ancestor "$sha" HEAD
   [[ "$(git show "$sha:package.json" | jq -r .version)" == "${tag#preview-}" ]]
@@ -52,14 +52,25 @@ for asset in Nota-Setup-x64.exe Nota-Portable-x64.zip; do
   grep -E "^[a-fA-F0-9]{64}  ${asset//./\\.}$" builds.txt | sha256sum --check
 done
 sha256sum Nota-Setup-x64.exe Nota-Portable-x64.zip Nota-Engine-cpu-x64.zip > SHA256SUMS.txt
-cat > notes.md <<END
-[Инструкция по использованию Nota](https://github.com/$GITHUB_REPOSITORY/blob/$sha/docs/USER_GUIDE.md) · [Как настроить распознавание](https://github.com/$GITHUB_REPOSITORY/blob/$sha/docs/USER_GUIDE.md#параметры-сигнала)
+guide_sha="$sha"
+: > notes.md
+if [[ "$tag" == preview-0.1.5 ]]; then
+  guide_sha="$GITHUB_SHA"
+  cat >> notes.md <<END
+**Новое в 0.1.5** — падающие ноты с подсветкой клавиш и выбор модели для фортепиано.
 
-[Что изменилось в этой версии](https://github.com/$GITHUB_REPOSITORY/blob/$sha/CHANGELOG.md)
+Basic Pitch уже встроена. Чтобы включить Piano CRNN, выберите папку в **Настройки → Диски → Дополнительные модели** и укажите её же в [загрузчике весов Piano CRNN](https://github.com/$GITHUB_REPOSITORY/releases/download/models-1/Nota-Piano-CRNN-Setup-x64.exe). В режимах **Авто** и **Фортепиано** переключайтесь между моделями в поле **Модель нот**.
+
+END
+fi
+cat >> notes.md <<END
+[Инструкция по использованию Nota](https://github.com/$GITHUB_REPOSITORY/blob/$guide_sha/docs/USER_GUIDE.md) · [Как настроить распознавание](https://github.com/$GITHUB_REPOSITORY/blob/$guide_sha/docs/USER_GUIDE.md#параметры-сигнала)
+
+[Что изменилось в этой версии](https://github.com/$GITHUB_REPOSITORY/blob/$guide_sha/CHANGELOG.md)
 
 Предварительная версия для Windows 11 x64. Установщик включает WebView2, а переносной версии нужен установленный WebView2. Файлы пока без цифровой подписи.
 
-Для распознавания нот достаточно приложения. Отдельный модуль CPU распакуйте рядом с nota.exe. Веса Demucs в комплект не входят и предназначены только для научных целей. [Установка и ограничения](https://github.com/$GITHUB_REPOSITORY/blob/$sha/docs/models/DEMUCS.md).
+Для распознавания нот достаточно приложения. Отдельный модуль CPU распакуйте рядом с nota.exe. Веса Demucs в комплект не входят и предназначены только для научных целей. [Установка и ограничения](https://github.com/$GITHUB_REPOSITORY/blob/$guide_sha/docs/models/DEMUCS.md).
 
 [Сборка приложения](https://github.com/$GITHUB_REPOSITORY/actions/runs/$windows) · [Сборка модуля](https://github.com/$GITHUB_REPOSITORY/actions/runs/$engine)
 END

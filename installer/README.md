@@ -4,8 +4,8 @@
 
 | Файл | Назначение | Совместимость |
 |---|---|---|
-| Nota-Piano-CRNN-Setup-x64.exe | Фортепиано, 154 МБ | Нужна сборка Nota из актуальной ветки main с поддержкой Piano CRNN. У версии 0.1.4 этой функции нет |
-| Nota-Demucs-4-Setup-x64.exe | Вокал, ударные, бас, прочие звуки, 84 МБ | [Модуль CPU](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.4) и Nota с поддержкой Demucs |
+| Nota-Piano-CRNN-Setup-x64.exe | Фортепиано, 154 МБ | Нужна [Nota 0.1.5](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.5) или новее |
+| Nota-Demucs-4-Setup-x64.exe | Вокал, ударные, бас, прочие звуки, 84 МБ | [Модуль CPU](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.5) и Nota с поддержкой Demucs |
 | Nota-Demucs-6-Setup-x64.exe | Дополнительно гитара и фортепиано, 55 МБ | Тот же модуль CPU |
 
 1. В Nota откройте **Настройки → Диски → Дополнительные модели**. Выберите папку, например `D:\Audio`.
