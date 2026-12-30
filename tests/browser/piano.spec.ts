@@ -101,3 +101,31 @@ test('moves a note between staves without transposing and saves its meter and st
   await format.selectOption('musicxml')
   await expect(simplify).not.toBeChecked()
 })
+
+test('keeps both clefs in view after resizing to 1280 × 720 at 175%', async ({ page }) => {
+  const track = await openPiano(page)
+  await page.setViewportSize({ width: 731, height: 411 })
+  const pane = page.locator('.nt-scroll')
+  await expect
+    .poll(() =>
+      pane.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        return [...el.querySelectorAll<SVGGElement>('.nt-clef [data-sign]')].every((g) => {
+          const y = g.getScreenCTM()!.f
+          return y - 30 >= box.top + 31 && y + 30 <= box.bottom
+        })
+      }),
+    )
+    .toBe(true)
+  const head = page.locator('[data-note="' + track.notes[0].id + '"] > rect')
+  await expect(head).toBeInViewport()
+  const b = await head.boundingBox()
+  if (!b) throw new Error('Missing bass note')
+  const x = b.x + b.width / 2
+  const y = b.y + b.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y - (b.height * 13) / 12, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(async () => (await head.boundingBox())?.y).toBeLessThan(b.y - 5)
+})

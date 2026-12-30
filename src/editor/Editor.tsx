@@ -120,12 +120,21 @@ export default function Editor(props: EditorProps) {
   const velocityHeight =
     roll && velocity && height > 170 ? Math.min(VELOCITY, Math.floor(height * 0.23)) : 0
   const bodyHeight = Math.max(1, height - RULER - velocityHeight)
+  // Scale glyphs uniformly in short windows. Keep the time axis in CSS
+  // pixels so resizing cannot retime a drag or move the playback cursor.
+  const engravingScale = geometry && grand ? clamp(bodyHeight / geometry.height, 0.75, 1) : 1
   const layoutHeight = roll
     ? ROWS * ROW
-    : Math.max(bodyHeight, tabs ? track.guitar.tuning.length * 18 + 66 : geometry!.height)
-  const centers = geometry?.centers.map((y) => y + (layoutHeight - geometry.height) / 2) ?? []
+    : Math.max(
+        bodyHeight,
+        tabs ? track.guitar.tuning.length * 18 + 66 : geometry!.height * engravingScale,
+      )
+  const notationHeight = layoutHeight / engravingScale
+  const centers = geometry?.centers.map((y) => y + (notationHeight - geometry.height) / 2) ?? []
+  const scoreMiddle =
+    centers.length === 2 ? ((centers[0] + centers[1]) * engravingScale) / 2 : undefined
   const leftMargin = score
-    ? KEYS + signatureWidth(project.key) + (grand ? 109 : 90)
+    ? Math.ceil((KEYS + signatureWidth(project.key) + (grand ? 109 : 90)) * engravingScale)
     : tabs
       ? KEYS + 14
       : KEYS
@@ -152,7 +161,8 @@ export default function Editor(props: EditorProps) {
     ...lane,
     project,
     guitar: track.guitar,
-    height: layoutHeight,
+    height: notationHeight,
+    x: (t: number) => x(t) / engravingScale,
     leftTime,
     rightTime,
     bass,
@@ -227,6 +237,14 @@ export default function Editor(props: EditorProps) {
     time,
   ])
   useLayoutEffect(() => {
+    // When the remaining ledger lines need vertical scrolling, initially
+    // show both clefs. Keep the horizontal scroll position on resize.
+    if (scoreMiddle === undefined) return
+    const el = viewportRef.current!
+    el.scrollTop = scoreMiddle - bodyHeight / 2
+    sync()
+  }, [scoreMiddle, bodyHeight, track.id])
+  useLayoutEffect(() => {
     const el = viewportRef.current!
     if (lastAxis.current !== axis) {
       const offset =
@@ -274,7 +292,7 @@ export default function Editor(props: EditorProps) {
     const rect = viewportRef.current!.getBoundingClientRect()
     const x = e.clientX - rect.left,
       y = e.clientY - rect.top
-    const row = y - RULER + top
+    const row = (y - RULER + top) / engravingScale
     const string = tabString(row, track.guitar, layoutHeight)
     const lower = score && grand && row > (centers[0] + centers[1]) / 2
     const pitch = roll
@@ -500,7 +518,7 @@ export default function Editor(props: EditorProps) {
               {ticks.map((t) => (
                 <path
                   key={t.seconds}
-                  d={`M${x(t.seconds) - (score && t.major ? barInset : 0)} 0V${bodyHeight}`}
+                  d={`M${x(t.seconds) - (score && t.major ? barInset * engravingScale : 0)} 0V${bodyHeight}`}
                   stroke={t.major ? 'var(--muted)' : 'var(--line)'}
                   opacity={t.major ? 0.45 : t.beat ? 0.78 : roll ? 0.34 : 0}
                   strokeDasharray={roll || t.major ? undefined : '2 5'}
@@ -511,14 +529,14 @@ export default function Editor(props: EditorProps) {
               )}
               {roll && <Blocks {...lane} height={bodyHeight} top={top} />}
               {!roll && (
-                <g transform={`translate(0 ${-top})`}>
+                <g transform={`translate(0 ${-top}) scale(${engravingScale})`}>
                   {score ? <Score {...notation} /> : <Tab {...notation} />}
                 </g>
               )}
               {roll ? (
                 <Keys {...keys} />
               ) : (
-                <g transform={`translate(0 ${-top})`}>
+                <g transform={`translate(0 ${-top}) scale(${engravingScale})`}>
                   {tabs ? <TabNames {...notation} /> : <Clef {...notation} />}
                 </g>
               )}
