@@ -15,7 +15,7 @@ internal sealed class WeightInstaller : Form
 #if PIANO
     const string Model = "Piano CRNN";
     const string Hash = "0e451a3dc04c4eba1b7ba980264ccaeafe45b115252d3d5892bbc5764c45356e";
-    const long Size = 154214202;
+    const long ExpectedSize = 154214202;
     const string Url = "https://huggingface.co/ossia-music/piano-transcription-onnx/resolve/909c172ce0fc045c2953644aa7b9c85a7d428447/piano_transcription.onnx";
     const string FileName = "piano_transcription.onnx";
     const string Terms = "Q. Kong · CC BY 4.0 · ONNX от Ossia · huggingface.co\nФортепиано, 88 клавиш. Нужна Nota с поддержкой Piano CRNN.";
@@ -24,12 +24,12 @@ internal sealed class WeightInstaller : Form
 #if FOUR
     const string Model = "HT Demucs 4";
     const string Hash = "8726e21a993978c7ba086d3872e7608d7d5bfca646ca4aca459ffda844faa8b4";
-    const long Size = 84141911;
+    const long ExpectedSize = 84141911;
     const string Remote = "955717e8-8726e21a.th";
 #elif SIX
     const string Model = "HT Demucs 6";
     const string Hash = "34c22ccb381c6f9fdbf324f04e1e2fe21aaaf293f5ded163a162697ff9a02ddd";
-    const long Size = 54996327;
+    const long ExpectedSize = 54996327;
     const string Remote = "5c90dfd2-34c22ccb.th";
 #else
 #error Select a known model
@@ -60,7 +60,7 @@ internal sealed class WeightInstaller : Form
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Dpi;
-        Add(new Label { Text = "NOTA    /    " + Model + "    ·    " + (Size/1048576.0).ToString("F1") + " МиБ",
+        Add(new Label { Text = "NOTA    /    " + Model + "    ·    " + (ExpectedSize/1048576.0).ToString("F1") + " МиБ",
             Font = new Font("Consolas", 17, FontStyle.Bold) }, 24, 21, 528, 36);
         Add(new Label { Text = Terms }, 24, 64, 528, 48);
         LinkLabel link = new LinkLabel { Text = "Условия и источник ↗", LinkColor = Color.WhiteSmoke, VisitedLinkColor = Color.Silver };
@@ -162,7 +162,7 @@ internal sealed class WeightInstaller : Form
             Directory.CreateDirectory(directory);
             string target = Path.Combine(directory, FileName);
             if (File.Exists(target)) {
-                if (!await Task.Run(() => Valid(target,Size,Hash))) throw new IOException("Файл уже существует и не прошёл проверку. Переместите его вручную.");
+                if (!await Task.Run(() => Valid(target,ExpectedSize,Hash))) throw new IOException("Файл уже существует и не прошёл проверку. Переместите его вручную.");
                 status.Text = "Модель уже установлена. SHA-256 совпадает.";
                 bar.Value = 100;
                 return;
@@ -174,7 +174,7 @@ internal sealed class WeightInstaller : Form
                 if (response.RequestMessage.RequestUri.Scheme != "https") throw new IOException("Требуется HTTPS.");
                 using (var input = await response.Content.ReadAsStreamAsync())
                 using (token.Register(() => input.Dispose())) {
-                    await Task.Run(() => Save(input,target,Size,Hash,progress,token));
+                    await Task.Run(() => Save(input,target,ExpectedSize,Hash,progress,token));
                 }
             }
             status.Text = "Установлено. SHA-256 совпадает. Откройте «Модели» в Nota.";
@@ -195,7 +195,7 @@ internal sealed class WeightInstaller : Form
         Directory.CreateDirectory(path);
         string file = Path.Combine(path,FileName);
         try {
-            if (Destination(path) != path || Hash.Length != 64 || Size < 1 || !Url.StartsWith("https://")) return 1;
+            if (Destination(path) != path || Hash.Length != 64 || ExpectedSize < 1 || !Url.StartsWith("https://")) return 1;
             var progress = new Progress<int>();
             try {
                 Save(new MemoryStream(new byte[1]),file,1,Hash,progress,CancellationToken.None).GetAwaiter().GetResult();
@@ -211,7 +211,13 @@ internal sealed class WeightInstaller : Form
     [STAThread]
     static int Main(string[] args)
     {
-        if (args.Length == 1 && args[0] == "--self-test") return Check();
+        if (args.Length == 1 && args[0] == "--self-test") {
+            int result = Check();
+            using (var window = new WeightInstaller()) {
+                if (window.start.Enabled || window.accept.Checked) return 5;
+            }
+            return result;
+        }
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.Run(new WeightInstaller());
