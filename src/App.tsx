@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { analyzeTracks, unscored, instrumentMode } from './services/stems'
+import type { StemGroup } from './services/engine'
 import { Separation } from './components/Separation'
 import Home from './components/Home'
 import { Workspace } from './components/Workspace'
@@ -180,13 +182,72 @@ export default function App() {
       report(undefined)
     }
   }
+  const batchCount = project.tracks.filter((t) => unscored(t, clips)).length
+  async function batch(group?: StemGroup, transcribe = true) {
+    close()
+    prepare(undefined)
+    const source = group?.tracks ?? project.tracks
+    let tracks = source
+    let failed = false
+    const controller = new AbortController()
+    if (transcribe) {
+      const started = performance.now()
+      abort.current = controller
+      try {
+        const result = await analyzeTracks(
+          source,
+          group?.clips ?? clips,
+          options,
+          prefs.cache,
+          controller.signal,
+          (fraction, stage, drums) => report({ fraction, stage, drums, started }),
+        )
+        tracks = result.tracks
+        failed = result.failures.length > 0
+        if (failed) fail('Не удалось распознать часть дорожек. ' + result.failures.join(' · '))
+      } catch (error) {
+        failed = true
+        if (!controller.signal.aborted) handle(error)
+      } finally {
+        abort.current = null
+        report(undefined)
+      }
+    }
+    if (group) {
+      const next = project.tracks.map((t, i) => ({
+        ...t,
+        mute: i === index || t.mute,
+        solo: false,
+      }))
+      next.splice(index + 1, 0, ...tracks)
+      setClips(new Map([...clips, ...group.clips]))
+      const melodic = tracks.findIndex((t) => !t.percussion && t.notes.length > 0)
+      const first = melodic >= 0 ? melodic : tracks.findIndex((t) => t.notes.length > 0)
+      session.commit({ ...project, tracks: next }, index + 1 + Math.max(0, first), [])
+      player.set({ mode: 'original' })
+    } else if (!controller.signal.aborted && tracks.some((t, i) => t !== source[i])) {
+      session.commit({ ...project, tracks }, index, [])
+    }
+    if (
+      transcribe &&
+      !failed &&
+      !controller.signal.aborted &&
+      tracks.every((t, i) => t === source[i] || !t.notes.length)
+    )
+      open('noBatchNotes')
+  }
   function retry() {
     const clip = clips.get(track.audioId ?? '')
     if (clip) {
       player.pause()
       configure((s) => ({
         ...s,
-        mode: track.percussion ? 'drums' : s.mode === 'drums' ? 'auto' : s.mode,
+        mode:
+          track.percussion || project.tracks.length > 1 || unscored(track, clips)
+            ? instrumentMode(track)
+            : s.mode === 'drums'
+              ? 'auto'
+              : s.mode,
       }))
       range(region)
       prepare({ clip, kind: 'retry' })
@@ -456,33 +517,32 @@ export default function App() {
           set={(patch) => setPrefs((p) => ({ ...p, ...patch }))}
           clip={dialog === 'separate' ? clips.get(track.audioId ?? '') : undefined}
           close={() => (dialog === 'manage' ? open('models') : close())}
-          complete={(result) => {
+          complete={(result, transcribe) => {
             if (project.tracks.length + result.tracks.length > 128) {
               dispose(result.clips)
               throw new Error('Слишком много дорожек')
             }
-            const tracks = project.tracks.map((t, i) => ({
-              ...t,
-              mute: i === index || t.mute,
-              solo: false,
-            }))
-            tracks.splice(index + 1, 0, ...result.tracks)
-            setClips(new Map([...clips, ...result.clips]))
-            session.commit({ ...project, tracks }, index + 1, [])
-            player.set({ mode: 'original' })
-            close()
+            void batch(result, transcribe)
           }}
         />
       )}
       {dialog === 'export' && (
         <Export {...{ project, clips, index, region, mode: player.settings.mode, close }} />
       )}
+      {dialog === 'noBatchNotes' && !error && (
+        <Modal title="Ноты не найдены" close={close}>
+          <p>
+            На пустых дорожках события не обнаружены. Проверьте звук через S и повторите «Анализ» с
+            ручным порогом.
+          </p>
+        </Modal>
+      )}
       {dialog === 'empty' && (
         <Modal title="Ноты не найдены" close={close}>
           <p>
             {options.mode === 'drums'
               ? 'Уменьшите порог атаки или выберите фрагмент с отчётливыми ударами.'
-              : 'Проверьте границы частот и минимальную длительность. Если ноты тихие, уменьшите порог уверенности.'}
+              : 'Проверьте границы частот и минимальную длительность. Если ноты тихие, выберите «Вручную» и уменьшите порог уверенности.'}
           </p>
           <p>Нажмите «Анализ» на дорожке, чтобы изменить настройки и попробовать снова.</p>
         </Modal>
@@ -494,6 +554,8 @@ export default function App() {
           region={selection}
           change={range}
           options={options}
+          batch={pending.kind === 'retry' && batchCount > 0 ? () => void batch() : undefined}
+          batchCount={batchCount}
           set={configure}
           start={() => accept(true)}
           skip={() => (pending.kind === 'retry' ? discard() : accept(false))}

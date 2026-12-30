@@ -1,3 +1,5 @@
+import { invoke } from '@tauri-apps/api/core'
+import references from './modelReferences.json'
 import { useEffect, useState } from 'react'
 import { FolderOpen, ShieldCheck } from 'lucide-react'
 import { chord, defaultKeys, shortcuts, type Action, type Prefs } from '../core/prefs'
@@ -225,6 +227,35 @@ export function Settings({
           <button className="quiet" onClick={separate}>
             Модели разделения · Demucs
           </button>
+          <h3>Другие модели и исследования</h3>
+          <p>
+            Только ссылки на источники. Эти модели не установлены, их точность в Nota ещё не
+            проверена. Открытие страницы не отправляет запись.
+          </p>
+          <div className="model-references">
+            {references.map(({ name, info, url }) => (
+              <a
+                key={url}
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={url}
+                onClick={(event) => {
+                  if (!desktop) return
+                  event.preventDefault()
+                  void invoke('open_model_reference', { url }).catch(() =>
+                    tell('Не удалось открыть страницу. Ссылка для копирования · ' + url),
+                  )
+                }}
+              >
+                <span>
+                  {name}
+                  <span aria-hidden="true"> ↗</span>
+                </span>
+                <small>{info}</small>
+              </a>
+            ))}
+          </div>
         </>
       )}
       {tab === 'Диски' &&

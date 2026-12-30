@@ -425,3 +425,20 @@ button.field-help {
   max-height: 250px;
   overflow: auto;
 }
+
+.model-references a {
+  display: grid;
+  gap: 5px;
+  color: var(--text);
+  border-top: 1px solid var(--line);
+  padding: 12px 4px;
+  text-decoration: none;
+}
+.model-references small {
+  line-height: 1.5;
+}
+.model-references a:hover > span,
+.model-references a:focus-visible > span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
