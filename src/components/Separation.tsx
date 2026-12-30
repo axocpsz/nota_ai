@@ -34,7 +34,7 @@ export function Separation({
   prefs: Prefs
   set: (p: Partial<Prefs>) => void
   close: () => void
-  complete: (result: StemGroup) => void
+  complete: (result: StemGroup, transcribe: boolean) => void
 }) {
   const [ready, found] = useState<boolean>()
   const [folder, choose] = useState<string | null>()
@@ -42,6 +42,7 @@ export function Separation({
   const [action, busy] = useState<EngineAction>()
   const [status, report] = useState<EngineProgress>()
   const [error, fail] = useState('')
+  const [transcribe, setTranscribe] = useState(true)
   const [confirm, agree] = useState(false)
   const [question, ask] = useState(false)
   const [message, tell] = useState('')
@@ -60,7 +61,7 @@ export function Separation({
     try {
       const result = await engine(task, prefs, report, token.signal, clip)
       if (task === 'separate') {
-        complete(result)
+        complete(result, transcribe)
         return
       }
       list(result.models)
@@ -249,9 +250,23 @@ export function Separation({
                         </button>
                       ) : clip ? (
                         <>
+                          <Field
+                            name="После разделения"
+                            help="Распознавание выполняется по очереди на CPU для всех полученных дорожек. Basic Pitch ищет ноты, для ударных используется детектор атак. На тихих дорожках возможны пропуски или ложные ноты."
+                          >
+                            <select
+                              value={transcribe ? 'notes' : 'audio'}
+                              onChange={(e) => setTranscribe(e.target.value === 'notes')}
+                            >
+                              <option value="notes">Аудио и ноты</option>
+                              <option value="audio">Только аудио</option>
+                            </select>
+                          </Field>
                           <p>
-                            Исходная дорожка останется в проекте с выключенным звуком. Чтобы
-                            получить ноты, выберите нужную партию и нажмите «Анализ».
+                            Исходная дорожка останется в проекте с выключенным звуком.{' '}
+                            {transcribe
+                              ? 'При отмене анализа дорожки сохранятся без нот.'
+                              : 'Для распознавания позже нажмите «Анализ».'}
                           </p>
                           <button
                             className="primary"

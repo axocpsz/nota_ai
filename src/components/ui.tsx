@@ -181,6 +181,7 @@ export function Range({
   min?: number
   max?: number
   step?: number
+  disabled?: boolean
   'aria-valuetext'?: string
   onChange: (n: number) => void
   label: string

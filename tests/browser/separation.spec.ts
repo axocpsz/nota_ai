@@ -21,6 +21,8 @@ async function desktop(page: Page, wav?: string) {
       async invoke(command: string, args: Record<string, unknown> & Uint8Array) {
         calls.push(command)
         switch (command) {
+          case 'open_model_reference':
+            return
           case 'storage_info':
             return { models: { path: 'D:\\Models' } }
           case 'engine_available':
@@ -75,6 +77,13 @@ const dialog = (page: Page) => page.getByRole('dialog', { name: 'Разделе�
 test('missing Windows package explains where to install the optional engine', async ({ page }) => {
   await desktop(page)
   await page.getByRole('button', { name: 'Модели', exact: true }).click()
+  const links = page.locator('.model-references a')
+  await expect(links).toHaveCount(5)
+  await expect(links.nth(1)).toHaveAttribute('href', 'https://github.com/EleutherAI/aria-amt')
+  await links.first().click()
+  expect(await page.evaluate(() => Reflect.get(window, 'testCalls'))).toContain(
+    'open_model_reference',
+  )
   await page.getByRole('button', { name: /Модели разделения/ }).click()
   await expect(dialog(page)).toContainText('Распакуйте папку nota-engine рядом с nota.exe')
   await expect(dialog(page).getByRole('checkbox')).toHaveCount(0)
@@ -135,9 +144,14 @@ test('mock IPC checks cancellation, cleanup, stem decoding and undo', async ({ p
   await expect(tracks).toHaveCount(1)
   await start.click()
   await expect(modal).not.toBeVisible()
+  await expect(page.getByRole('progressbar')).toHaveCount(0, { timeout: 50000 })
   await expect(tracks).toHaveCount(5)
   await expect(tracks.nth(1)).toHaveValue('Ударные')
   await expect(tracks.nth(4)).toHaveValue('Вокал')
+  await expect(page.locator('article').nth(3).locator('small').first()).toHaveText(
+    /^[1-9]\d* нот/,
+    { timeout: 50000 },
+  )
   const muted = page.getByTitle('Заглушить').first()
   await expect(muted).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('Control+z')
@@ -148,4 +162,16 @@ test('mock IPC checks cancellation, cleanup, stem decoding and undo', async ({ p
   const calls = await page.evaluate(() => Reflect.get(window, 'testCalls') as string[])
   expect(calls.filter((cmd) => cmd === 'engine_clear')).toHaveLength(2)
   expect(calls.filter((cmd) => cmd === 'engine_cancel')).toHaveLength(1)
+
+  const count = (index: number) => page.locator('article').nth(index).locator('small').first()
+  await expect(count(0)).toHaveText(/^0 нот/)
+  const previous = await count(3).innerText()
+  await page.getByRole('button', { name: 'Анализ', exact: true }).click()
+  await page.getByText(/^Анализ пустых дорожек/).click()
+  await page.getByRole('button', { name: 'Распознать пустые дорожки' }).click()
+  await expect(count(0)).toHaveText(/^[1-9]\d* нот/, { timeout: 50000 })
+  await expect(count(3)).toHaveText(previous)
+  await page.keyboard.press('Control+z')
+  await expect(count(0)).toHaveText(/^0 нот/)
+  await expect(count(3)).toHaveText(previous)
 })

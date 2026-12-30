@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { automaticThreshold } from '../analysis/threshold'
+import { useMemo, useEffect, useRef, useState } from 'react'
 import { Minus, Plus, Scissors, AudioLines } from 'lucide-react'
 import { type Clip } from '../services/audio'
 import { modes, clamp, timecode, type Mode } from '../core/model'
@@ -153,6 +154,8 @@ const modeHelp: Record<Mode, string> = {
 }
 
 type ImportProps = {
+  batch?: () => void
+  batchCount: number
   clip: Clip
   region?: Region
   change: (r?: Region) => void
@@ -165,6 +168,8 @@ type ImportProps = {
   retry: boolean
 }
 export function ImportAudio({
+  batch,
+  batchCount,
   clip,
   region,
   change,
@@ -180,7 +185,19 @@ export function ImportAudio({
   const audio = useRef<HTMLAudioElement>(null)
   const drums = options.mode === 'drums'
   const thresholdLabel = drums ? 'Порог атаки' : 'Порог уверенности'
-  const thresholdValue = Math.round(options.threshold * 100) + ' %'
+  const automatic = !drums && options.thresholdMode === 'auto'
+  const suggested = useMemo(
+    () =>
+      automaticThreshold(
+        clip.peaks,
+        clip.buffer.duration,
+        region?.[0] ?? 0,
+        region?.[1] ?? clip.buffer.duration,
+      ),
+    [clip, region],
+  )
+  const threshold = drums ? options.attack : automatic ? suggested : options.threshold
+  const thresholdValue = Math.round(threshold * 100) + ' %'
   const patch = (part: Partial<Recognition>) => set({ ...options, ...part })
   return (
     <Modal title={retry ? 'Повторный анализ' : 'Импорт аудио'} className="import" close={close}>
@@ -264,6 +281,21 @@ export function ImportAudio({
         </div>
       )}
       <Field
+        name="Настройка порога"
+        help="В режиме «Авто» Nota сравнивает тихие и громкие пики выбранного фрагмента. Чем больше разница, тем ниже порог (32–44 %). Вручную задайте своё значение ползунком. Для ударных порог атаки всегда задаётся отдельно."
+      >
+        <select
+          disabled={drums}
+          value={drums ? 'manual' : options.thresholdMode}
+          onChange={(e) =>
+            patch({ thresholdMode: e.target.value === 'manual' ? 'manual' : 'auto' })
+          }
+        >
+          <option value="auto">Авто</option>
+          <option value="manual">Вручную</option>
+        </select>
+      </Field>
+      <Field
         name={thresholdLabel + ' · ' + thresholdValue}
         helpLabel={thresholdLabel}
         help={
@@ -278,8 +310,9 @@ export function ImportAudio({
           min={0.1}
           max={0.9}
           step={0.01}
-          value={options.threshold}
-          onChange={(threshold) => patch({ threshold })}
+          disabled={automatic}
+          value={threshold}
+          onChange={(value) => patch(drums ? { attack: value } : { threshold: value })}
         />
       </Field>
       <details>
@@ -345,6 +378,19 @@ export function ImportAudio({
           </Field>
         </div>
       </details>
+      {batch && (
+        <details>
+          <summary>Анализ пустых дорожек · {batchCount}</summary>
+          <p>
+            Проверить целиком все аудиодорожки без нот и исходных событий. Nota выберет профиль по
+            инструменту и применит текущие пороги и минимум длительности. Выделение и остальные
+            параметры этой дорожки не используются.
+          </p>
+          <button className="quiet" onClick={batch}>
+            Распознать пустые дорожки
+          </button>
+        </details>
+      )}
       {retry && (
         <p>
           Распознанные ноты заменят правки {region ? 'в выделении' : 'на дорожке'}. Действие можно

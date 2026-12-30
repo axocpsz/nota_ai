@@ -10,7 +10,7 @@ if [[ "$private" == false ]]; then
   [[ "$GITHUB_REPOSITORY" == axocpsz/nota_ai && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
   [[ "$GITHUB_REF" == refs/heads/main ]]
   tag="${PUBLIC_TAG:-}"
-  [[ "$tag" == preview-0.1.2 || "$tag" == preview-0.1.3 ]]
+  [[ "$tag" == preview-0.1.2 || "$tag" == preview-0.1.3 || "$tag" == preview-0.1.4 ]]
   sha=$(git rev-parse --verify "refs/tags/$tag^{commit}")
   git merge-base --is-ancestor "$sha" HEAD
   [[ "$(git show "$sha:package.json" | jq -r .version)" == "${tag#preview-}" ]]

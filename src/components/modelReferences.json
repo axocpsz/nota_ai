@@ -1,0 +1,27 @@
+[
+  {
+    "name": "High-resolution Piano Transcription",
+    "info": "Фортепиано · высота, начало и конец нот, педаль. Кандидат для проверки на длинных созвучиях.",
+    "url": "https://github.com/bytedance/piano_transcription"
+  },
+  {
+    "name": "Aria-AMT",
+    "info": "Фортепиано · преобразует аудио в последовательность событий. Стоит сравнить на быстрых пассажах.",
+    "url": "https://github.com/EleutherAI/aria-amt"
+  },
+  {
+    "name": "YourMT3+",
+    "info": "Несколько инструментов · распознаёт ноты с указанием партии. Кандидат для сравнения с разделением через Demucs.",
+    "url": "https://github.com/mimbres/YourMT3"
+  },
+  {
+    "name": "TabCNN+ · SynthTab",
+    "info": "Гитара · определяет струны и лады по звуку. Исследование переноса между разными записями.",
+    "url": "https://synthtab.dev/"
+  },
+  {
+    "name": "Songscription",
+    "info": "Онлайн-сервис · авторы описывают собственную модель на базе Transformer. Точная версия для конкретной партитуры неизвестна.",
+    "url": "https://www.songscription.ai/blog/launch-announcement"
+  }
+]

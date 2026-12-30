@@ -1,3 +1,4 @@
+import { automaticThreshold } from '../analysis/threshold'
 import { invoke } from '@tauri-apps/api/core'
 import { transcribe, type AnalysisOptions, type Detection } from '../analysis'
 import type { Mode } from '../core/model'
@@ -7,7 +8,9 @@ import { detection } from './projects'
 import { desktop } from './files'
 export const recognitionDefaults = {
   mode: 'auto' as Mode,
+  thresholdMode: 'auto' as 'auto' | 'manual',
   threshold: 0.4,
+  attack: 0.4,
   minDuration: 0.07,
   minHz: 27,
   maxHz: 4200,
@@ -29,11 +32,21 @@ export async function recognize(
   clip: Clip,
   start: number,
   end: number,
-  options: Recognition,
+  settings: Recognition,
   cache: boolean,
   report: (value: number, stage: string) => void,
   signal: AbortSignal,
 ) {
+  const { thresholdMode, attack, ...params } = settings
+  const options = {
+    ...params,
+    threshold:
+      params.mode === 'drums'
+        ? attack
+        : thresholdMode === 'auto'
+          ? automaticThreshold(clip.peaks, clip.buffer.duration, start, end)
+          : params.threshold,
+  }
   report(0, 'Подготовка сигнала')
   const samples = await prepare(clip.buffer, start, end, options.normalize, options.denoise)
   signal.throwIfAborted()
