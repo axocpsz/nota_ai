@@ -1,10 +1,12 @@
 # Состояние разработки
 
-**30 декабря 2026 года. [Опубликована предварительная версия 0.1.4](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.4).** Сквозной сценарий от записи до MIDI реализован. Этапы 3–9 выполнены частично. Критерии версии 1.0 остаются в [TODO.md](TODO.md).
+**30 декабря 2026 года. [Опубликована предварительная версия 0.1.5](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.5).** Сквозной сценарий от записи до MIDI реализован. Этапы 3–9 выполнены частично. Критерии версии 1.0 остаются в [TODO.md](TODO.md).
 
-## Текущая разработка · 0.1.5
+## Изменения 0.1.5
 
-[PR №6](https://github.com/axocpsz/nota_ai/pull/6) объединён в main коммитом [7646e02](https://github.com/axocpsz/nota_ai/commit/7646e029e4f001e866e26ccf154079f4935077bbd6ccf1b643f20fd1805ab03f). Последний проверенный код — [888e9d4](https://github.com/axocpsz/nota_ai/commit/888e9d4c4986ee7cc4eb3cea316722973d6fed01586084a12f43c13339e18c13). Опубликованы только [загрузчики весов](https://github.com/axocpsz/nota_ai/releases/tag/models-1) с контрольными суммами. Выпуска самого приложения 0.1.5 нет.
+[PR №6](https://github.com/axocpsz/nota_ai/pull/6) объединён в main коммитом [7646e02](https://github.com/axocpsz/nota_ai/commit/7646e029e4f001e866e26ccf154079f4935077bbd6ccf1b643f20fd1805ab03f). Последний проверенный код — [888e9d4](https://github.com/axocpsz/nota_ai/commit/888e9d4c4986ee7cc4eb3cea316722973d6fed01586084a12f43c13339e18c13). На этот коммит указывает тег preview-0.1.5. [Процесс выпуска](https://github.com/axocpsz/nota_ai/actions/runs/52826108407) запущен из [874a2f2](https://github.com/axocpsz/nota_ai/commit/874a2f2). На GitHub опубликованы установщик, переносная версия, модуль CPU и SHA256SUMS.txt. Контрольные суммы сверены с GitHub. [Загрузчики весов](https://github.com/axocpsz/nota_ai/releases/tag/models-1) доступны отдельно.
+
+- В Chromium на тестовом WAV без весов доступна только Basic Pitch. С загруженным файлом весов проверено переключение в обе стороны в режимах «Авто» и «Фортепиано». В режиме электрогитары поле скрыто.
 
 - Основная модель для «Авто» и «Фортепиано» при наличии весов — Piano CRNN, с возможностью выбрать Basic Pitch. Падающие ноты и клавиатура следуют за транспортом. В настройках можно выбрать диск хранения. [Руководство](docs/USER_GUIDE.md#piano-crnn-и-падающие-ноты).
 - Локально прошли 84 теста Vitest, 3 теста банка и 22 сценария Playwright. В Chromium проверены 6 разрешений и 4 логических масштаба, включая монохром. В низком окне для всей высоты стана может потребоваться прокрутка. Проверены [сборка Windows и передача модели в WebView2](https://github.com/axocpsz/nota_ai/actions/runs/52816970495), [модуль CPU](https://github.com/axocpsz/nota_ai/actions/runs/52816970435), [сборка и публикация установщиков](https://github.com/axocpsz/nota_ai/actions/runs/52818465791). Передача весов проверена после загрузки на runner. Полный интерактивный сценарий загрузки через окна установщиков ещё требует проверки.
