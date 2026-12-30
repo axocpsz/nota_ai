@@ -28,7 +28,7 @@ import {
 import Editor from '../editor/Editor'
 import { chordAt } from '../music'
 import { useSession } from '../core/session'
-import { clamp, gridSeconds, timecode } from '../core/model'
+import { clamp, gridSeconds, timecode, meterLabel } from '../core/model'
 import type { EditorView } from '../core/editor'
 import type { Player } from '../core/usePlayer'
 import type { Prefs, Action } from '../core/prefs'
@@ -326,6 +326,7 @@ export function Workspace({
         <label className="bpm">
           <Num
             label="Темп"
+            step={0.1}
             min={20}
             max={400}
             value={project.bpm}
@@ -447,6 +448,7 @@ export function Workspace({
             <Editor
               {...{
                 project,
+                changeClef: (staffMode) => useSession.getState().update({ staffMode }),
                 track: t,
                 view,
                 selected,
@@ -498,7 +500,7 @@ export function Workspace({
         <span className="nav-rule" />
         <span>{Math.round(s.rate * 100)}%</span>
         <span>
-          {project.key || '—'} · {project.meter}/4
+          {project.key || '—'} · {meterLabel(project)}
         </span>
       </footer>
       {playSettings && <PlaybackDialog player={player} close={() => showPlay(false)} />}

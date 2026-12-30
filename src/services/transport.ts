@@ -1,7 +1,15 @@
 import { clipBends } from '../core/bends'
 import { preloadBank, sampleVoice } from './soundfont'
 import { drumVoice } from './drumSynth'
-import { frequency, clamp, type Note, type Project, type Track } from '../core/model'
+import {
+  barQuarters,
+  clickQuarters,
+  frequency,
+  clamp,
+  type Note,
+  type Project,
+  type Track,
+} from '../core/model'
 import type { Clips } from './audio'
 export type SourceMode = 'original' | 'notes' | 'both'
 export type Playback = {
@@ -189,8 +197,9 @@ export class Transport {
     const master = ctx.createGain()
     master.gain.value = settings.volume
     master.connect(ctx.destination)
-    const beat = 60 / project.bpm
-    const pre = settings.countIn ? project.meter * beat : 0
+    const clicks = barQuarters(project) / clickQuarters(project)
+    const beat = (60 / project.bpm) * clickQuarters(project)
+    const pre = settings.countIn ? clicks * beat : 0
     const origin = ctx.currentTime + pre / settings.rate
     const media: HTMLAudioElement[] = []
     const oscillators = new Set<AudioScheduledSourceNode>()
@@ -230,7 +239,7 @@ export class Transport {
         })
     }
     const launch = window.setTimeout(startMedia, (pre * 1000) / settings.rate)
-    let tick = pre ? -project.meter : Math.ceil(from / beat)
+    let tick = pre ? -clicks : Math.ceil(from / beat)
     let last = -1
     const position = () => from + (ctx.currentTime - origin) * settings.rate
     this.read = () => clamp(position(), from, to)
@@ -272,7 +281,7 @@ export class Transport {
           trackVoice(
             voice(
               master,
-              tick % project.meter === 0 ? 1350 : 880,
+              tick % clicks === 0 ? 1350 : 880,
               Math.max(ctx.currentTime, origin + (at - from) / settings.rate),
               0.032,
               0.15,

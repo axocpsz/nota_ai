@@ -3,6 +3,7 @@ export type EditorView = 'roll' | 'score' | 'tabs'
 export type EditorProps = {
   project: Project
   track: Track
+  changeClef: (mode: Track['staffMode']) => void
   view: EditorView
   selected: string[]
   time: number

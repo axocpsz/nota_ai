@@ -1,4 +1,4 @@
-import { clamp, type Note, type Project, type Track } from '../core/model'
+import { clickQuarters, clamp, type Note, type Project, type Track } from '../core/model'
 import { signature } from './analysis'
 
 const ppq = 960
@@ -144,7 +144,19 @@ export function midi(project: Project, type: 0 | 1): Uint8Array<ArrayBuffer> {
   const conductor: Event[] = [
     nameEvent(project.title),
     { tick: 0, order: 0, bytes: [0xff, 0x51, 3, tempo >> 16, (tempo >> 8) & 255, tempo & 255] },
-    { tick: 0, order: 0, bytes: [0xff, 0x58, 4, project.meter, 2, 24, 8] },
+    {
+      tick: 0,
+      order: 0,
+      bytes: [
+        0xff,
+        0x58,
+        4,
+        project.meter,
+        project.beatType === 8 ? 3 : 2,
+        24 * clickQuarters(project),
+        8,
+      ],
+    },
   ]
   const key = signature(project.key)
   if (key)

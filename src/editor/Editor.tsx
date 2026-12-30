@@ -8,7 +8,8 @@ import {
   type PointerEvent,
 } from 'react'
 import type { EditorProps } from '../core/editor'
-import { clamp, note, snap, type Note } from '../core/model'
+import { scoreAxis, staffMode } from '../music/staff'
+import { barQuarters, clamp, note, snap, type Note } from '../core/model'
 import {
   editSelection,
   indexNotes,
@@ -23,12 +24,29 @@ import {
   yPitch,
 } from './geometry'
 import { Blocks, Keys, Piano, Velocities } from './Piano'
-import { Clef, Score, signatureWidth, staffPitch, Tab, tabString, TabNames } from './Notation'
+import {
+  barInset,
+  Clef,
+  Score,
+  staffGeometry,
+  signatureWidth,
+  staffPitch,
+  Tab,
+  tabString,
+  TabNames,
+} from './Notation'
 import Fretboard from './Fretboard'
 import { positions } from '../music/guitar'
 import './editor.css'
 
-type Position = { x: number; y: number; seconds: number; pitch: number; string: number }
+type Position = {
+  x: number
+  y: number
+  seconds: number
+  pitch: number
+  string: number
+  staff?: 1 | 2
+}
 type Action = { start: Position; ids: Set<string>; moved: boolean } & (
   { kind: 'box' } | { kind: 'seek' } | { kind: 'move' | 'resize' | 'velocity'; source: Note }
 )
@@ -61,7 +79,6 @@ export default function Editor(props: EditorProps) {
   const [origin, setOrigin] = useState({ left: 0, top: 0 })
   const [box, setBox] = useState<Box>()
   const [draft, setDraft] = useState<Note[]>()
-  const [clef, setClef] = useState<boolean>()
   const [velocity, setVelocity] = useState(true)
   const [hint, setHint] = useState('')
   const drag = useRef<Action | undefined>(undefined)
@@ -72,7 +89,13 @@ export default function Editor(props: EditorProps) {
     () => (all.length ? Math.round(all.reduce((sum, n) => sum + n.pitch, 0) / all.length) : 64),
     [all],
   )
-  const bass = clef ?? pitchCenter < 59
+  const clef = useMemo(() => staffMode(track), [track])
+  const grand = clef === 'grand'
+  const bass = clef === 'bass'
+  const geometry = useMemo(
+    () => (score ? staffGeometry(track, project.key, clef) : null),
+    [score, track, project.key, clef],
+  )
   const selectedSet = useMemo(() => new Set(selected), [selected])
   const ghosts = useMemo(
     () =>
@@ -81,26 +104,42 @@ export default function Editor(props: EditorProps) {
       ),
     [props.ghost, project.tracks, track.id],
   )
-  const meterTime = (60 / project.bpm) * project.meter
+  const meterTime = (60 / project.bpm) * barQuarters(project)
+  const axis = useMemo(
+    () =>
+      score
+        ? scoreAxis(all, meterTime, zoom)
+        : {
+            pixel: (t: number) => t * zoom,
+            seconds: (v: number) => v / zoom,
+            starts: undefined,
+          },
+    [score, all, meterTime, zoom],
+  )
   const { width, height } = viewport
   const velocityHeight =
     roll && velocity && height > 170 ? Math.min(VELOCITY, Math.floor(height * 0.23)) : 0
   const bodyHeight = Math.max(1, height - RULER - velocityHeight)
   const layoutHeight = roll
     ? ROWS * ROW
-    : Math.max(bodyHeight, tabs ? track.guitar.tuning.length * 18 + 66 : 238)
-  const leftMargin = score ? KEYS + signatureWidth(project.key) + 51 : tabs ? KEYS + 14 : KEYS
+    : Math.max(bodyHeight, tabs ? track.guitar.tuning.length * 18 + 66 : geometry!.height)
+  const centers = geometry?.centers.map((y) => y + (layoutHeight - geometry.height) / 2) ?? []
+  const leftMargin = score
+    ? KEYS + signatureWidth(project.key) + (grand ? 109 : 90)
+    : tabs
+      ? KEYS + 14
+      : KEYS
   const extent = Math.max(duration + meterTime, 8 * meterTime)
-  const sheetWidth = Math.max(width, Math.ceil(leftMargin + extent * zoom))
+  const sheetWidth = Math.max(width, Math.ceil(leftMargin + axis.pixel(extent)))
   // Chromium limits the width of one scrollable element. Map a shorter
   // scrollbar to the logical timeline for multi-hour recordings at 800 px/s.
   const scrollWidth = Math.min(sheetWidth, 16000000)
   const ratio = sheetWidth > scrollWidth ? (sheetWidth - width) / (scrollWidth - width) : 1
   const top = origin.top
   const left = origin.left * ratio
-  const x = (t: number) => leftMargin + t * zoom - left
-  const leftTime = Math.max(0, (left - 34) / zoom)
-  const rightTime = Math.max(leftTime, (left + width - leftMargin + 34) / zoom)
+  const x = (t: number) => leftMargin + axis.pixel(t) - left
+  const leftTime = Math.max(0, axis.seconds(left - 65))
+  const rightTime = Math.max(leftTime, axis.seconds(left + width - leftMargin + 65))
   const from = score ? Math.floor(leftTime / meterTime) * meterTime : leftTime
   const to = score ? Math.ceil(rightTime / meterTime) * meterTime : rightTime
   const visible = useMemo(() => rows(from, to), [rows, from, to])
@@ -117,14 +156,25 @@ export default function Editor(props: EditorProps) {
     leftTime,
     rightTime,
     bass,
+    centers,
+    splitPitch: track.splitPitch,
+    starts: draft ? undefined : axis.starts,
   }
   const keys = { height: bodyHeight, top, keyName: project.key, active: pressed }
   const ticks = useMemo(
-    () => rulerTicks(leftTime, rightTime, zoom, project.bpm, project.meter, step),
-    [leftTime, rightTime, zoom, project.bpm, project.meter, step],
+    () =>
+      rulerTicks(
+        leftTime,
+        rightTime,
+        zoom,
+        (project.bpm * (project.beatType ?? 4)) / 4,
+        project.meter,
+        step,
+      ),
+    [leftTime, rightTime, zoom, project.bpm, project.meter, project.beatType, step],
   )
   const zoomAnchor = useRef<number | undefined>(undefined)
-  const lastZoom = useRef(zoom)
+  const lastAxis = useRef(axis)
   const lastPosition = useRef(time)
   const initialized = useRef('')
   const sync = () => {
@@ -153,16 +203,18 @@ export default function Editor(props: EditorProps) {
   }, [])
   useLayoutEffect(() => {
     const el = viewportRef.current!
-    const key = track.id + view + (all.length ? 'full' : 'empty')
+    const key = track.id + view + (score ? clef : '') + (all.length ? 'full' : 'empty')
     if (!width || !height || initialized.current === key) return
     initialized.current = key
     el.scrollTop = roll
       ? pitchY(pitchCenter) + ROW / 2 - bodyHeight / 2
       : (layoutHeight - bodyHeight) / 2
-    if (!playing && time === 0) el.scrollLeft = 0
+    el.scrollLeft = Math.max(0, axis.pixel(time) - (width - leftMargin) * 0.17) / ratio
+    lastAxis.current = axis
     sync()
   }, [
     track.id,
+    clef,
     view,
     all.length,
     width,
@@ -176,19 +228,19 @@ export default function Editor(props: EditorProps) {
   ])
   useLayoutEffect(() => {
     const el = viewportRef.current!
-    if (lastZoom.current !== zoom) {
+    if (lastAxis.current !== axis) {
       const offset =
-        zoomAnchor.current ?? clamp(time * lastZoom.current - left, 0, width - leftMargin)
-      const anchor = (left + offset) / lastZoom.current
-      el.scrollLeft = (anchor * zoom - offset) / ratio
-      lastZoom.current = zoom
+        zoomAnchor.current ?? clamp(lastAxis.current.pixel(time) - left, 0, width - leftMargin)
+      const anchor = lastAxis.current.seconds(left + offset)
+      el.scrollLeft = (axis.pixel(anchor) - offset) / ratio
+      lastAxis.current = axis
       zoomAnchor.current = undefined
       sync()
     }
     if (lastPosition.current !== time && !drag.current && width) {
       const cursor = x(time)
       if (cursor < leftMargin || cursor > width - 12) {
-        el.scrollLeft = (time * zoom - Math.max(0, width - leftMargin) * 0.17) / ratio
+        el.scrollLeft = (axis.pixel(time) - Math.max(0, width - leftMargin) * 0.17) / ratio
         sync()
       }
     }
@@ -224,12 +276,20 @@ export default function Editor(props: EditorProps) {
       y = e.clientY - rect.top
     const row = y - RULER + top
     const string = tabString(row, track.guitar, layoutHeight)
+    const lower = score && grand && row > (centers[0] + centers[1]) / 2
     const pitch = roll
       ? yPitch(row)
       : score
-        ? staffPitch(row, layoutHeight / 2, bass, project.key)
+        ? staffPitch(row, centers[lower ? 1 : 0], bass || lower, project.key)
         : stringPitch(track.guitar, string, 0)
-    return { x, y, pitch, string, seconds: Math.max(0, (x - leftMargin + left) / zoom) }
+    return {
+      x,
+      y,
+      pitch,
+      string,
+      staff: score && grand ? (lower ? 2 : 1) : undefined,
+      seconds: Math.max(0, axis.seconds(x - leftMargin + left)),
+    }
   }
   function begin(e: PointerEvent<SVGSVGElement>) {
     if (e.button !== 0) return
@@ -240,7 +300,8 @@ export default function Editor(props: EditorProps) {
       return
     }
     if (attribute(e, 'data-clef')) {
-      setClef(!bass)
+      if (track.percussion) return
+      props.changeClef(grand ? 'treble' : bass ? 'grand' : 'bass')
       return
     }
     if (start.x < leftMargin && start.y < RULER && roll) {
@@ -286,6 +347,11 @@ export default function Editor(props: EditorProps) {
     const dp = tabs ? 0 : pos.pitch - start.pitch
     const dv = Math.round(((start.y - pos.y) * 127) / Math.max(1, velocityHeight - 14))
     const result = editSelection(items, ids, source, kind, delta, dp, dv, step)
+    if (pos.staff && ids.size === 1 && kind === 'move' && pos.y !== start.y) {
+      // A vertical drop on a ledger line may cross the automatic split.
+      const staff = pos.staff
+      return result.map((n) => (n.id === source.id ? { ...n, staff } : n))
+    }
     if (tabs && ids.size === 1 && pos.string !== source.string && kind === 'move') {
       const fret = positions(source, track.guitar).find((p) => p.string === pos.string)?.fret
       const moved = result.find((n) => n.id === source.id)
@@ -384,6 +450,7 @@ export default function Editor(props: EditorProps) {
         start,
         end: start + (step || 60 / project.bpm),
         pitch: pos.pitch,
+        staff: pos.staff,
         velocity: 90,
         confidence: null,
         ...(tabs ? { string: pos.string, fret: 0, pinned: true } : {}),
@@ -433,7 +500,7 @@ export default function Editor(props: EditorProps) {
               {ticks.map((t) => (
                 <path
                   key={t.seconds}
-                  d={`M${x(t.seconds)} 0V${bodyHeight}`}
+                  d={`M${x(t.seconds) - (score && t.major ? barInset : 0)} 0V${bodyHeight}`}
                   stroke={t.major ? 'var(--muted)' : 'var(--line)'}
                   opacity={t.major ? 0.45 : t.beat ? 0.78 : roll ? 0.34 : 0}
                   strokeDasharray={roll || t.major ? undefined : '2 5'}
@@ -495,7 +562,7 @@ export default function Editor(props: EditorProps) {
               ))}
               <rect width={leftMargin} height={RULER} fill="var(--raised)" />
               <text x="12" y="20" fontSize="11" fill="var(--muted)">
-                {project.meter} / 4
+                {project.meter} / {project.beatType ?? 4}
               </text>
               {roll && (
                 <rect width={KEYS} height={RULER} fill="transparent">
