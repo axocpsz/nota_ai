@@ -1,6 +1,13 @@
 # Состояние разработки
 
-**30 декабря 2026 года. [Опубликована предварительная версия 0.1.5](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.5).** Сквозной сценарий от записи до MIDI реализован. Этапы 3–9 выполнены частично. Критерии версии 1.0 остаются в [TODO.md](TODO.md).
+**31 декабря 2026 года. [Текущая предварительная версия 0.1.5](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.5).** Сквозной сценарий от записи до MIDI реализован. Этапы 3–9 выполнены частично. Критерии версии 1.0 остаются в [TODO.md](TODO.md).
+
+## Исправление загрузчика Piano CRNN · 31 декабря
+
+[PR №7](https://github.com/axocpsz/nota_ai/pull/7) объединён коммитом `077c497`. [Новый загрузчик](https://github.com/axocpsz/nota_ai/releases/download/models-1/Nota-Piano-CRNN-Setup-x64.exe) [опубликован](https://github.com/axocpsz/nota_ai/actions/runs/53009275483) из `7f4ee71` по прежнему адресу models-1. Тег и файлы приложения 0.1.5, оба загрузчика Demucs и сами веса не менялись. SHA-256 скачанного EXE равен `95eb617df82a8dc8489fcb2bdbd1b2b1dbfe6b78c95756b223d0ca2fa8eb05ec`.
+
+- [Windows CI](https://github.com/axocpsz/nota_ai/actions/runs/53008159928) проверил загрузку из сети и повторную установку из ONNX через код собранного EXE, контрольные суммы, отказ от неверного файла и отмену. Веса в GitHub не отправлялись. Вручную проверен [снимок окна](https://github.com/axocpsz/nota_ai/releases/download/models-1/piano-installer.png) из тестового процесса PowerShell.
+- [Сборка приложения](https://github.com/axocpsz/nota_ai/actions/runs/53008159894) прошла установку, удаление, запуск portable и передачу 154 214 202 байт в WebView2. Причина сетевого сбоя на конкретном ПК по старому сообщению неизвестна. [Установка из локального файла](installer/README.md#если-загрузка-piano-crnn-прерывается) работает без сети. Остаётся проверить ручной выбор файла и работу при сетевых сбоях на Windows 11.
 
 ## Изменения 0.1.5
 
