@@ -2,12 +2,19 @@ name: Model installers
 on:
   pull_request:
     paths: ['installer/**', '.github/workflows/weights.yml', 'assets/branding/setup.ico']
+  workflow_dispatch:
+    inputs:
+      piano_build:
+        description: Verified installer PR run ID for Piano CRNN in models-1
+        type: string
+        required: true
   push:
     tags: ['models-1']
 permissions:
   contents: read
 jobs:
   build:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: windows-2022
     timeout-minutes: 10
     steps:
@@ -64,3 +71,22 @@ jobs:
           gh release create models-1 --verify-tag --prerelease --latest=false \
             --title "Nota · Установщики весов · Windows x64" --notes-file ../installer/README.md \
             Nota-Piano-CRNN-Setup-x64.exe Nota-Demucs-4-Setup-x64.exe Nota-Demucs-6-Setup-x64.exe SHA256SUMS.txt
+
+  refresh-piano:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'axocpsz/nota_ai'
+    runs-on: ubuntu-latest
+    concurrency: models-1-piano
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify the merged Windows installer and refresh Piano CRNN in models-1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.piano_build }}
+        run: bash docs/ci/publish-piano.sh
