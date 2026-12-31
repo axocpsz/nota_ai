@@ -6,7 +6,7 @@ $offline = Join-Path $root 'import.onnx'
 $hash = '0e451a3dc04c4eba1b7ba980264ccaeafe45b115252d3d5892bbc5764c45356e'
 $binary = (Resolve-Path 'weights\Nota-Piano-CRNN-Setup-x64.exe').Path
 $type = [Reflection.Assembly]::LoadFrom($binary).GetType('WeightInstaller', $true)
-$transfer = $type.GetMethod('Transfer', 'Static,NonPublic')
+$transfer = $type.GetMethod('Transfer', [Reflection.BindingFlags]'Static,NonPublic')
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::SystemDefault
 $timeout = [Threading.CancellationTokenSource]::new([TimeSpan]::FromMinutes(4))
 $progress = [System.Progress[int]]::new()
@@ -14,7 +14,7 @@ New-Item -ItemType Directory $root | Out-Null
 try {
     foreach ($target in @($online, $offline)) {
         $source = if ($target -eq $online) { $null } else { $online }
-        $task = $transfer.Invoke($null, @($source, $target, $progress, $timeout.Token))
+        $task = $transfer.Invoke($null, [object[]]@($source, [string]$target, $progress, $timeout.Token))
         $task.GetAwaiter().GetResult()
         if ((Get-FileHash -LiteralPath $target).Hash -ne $hash) { throw 'Incorrect checkpoint hash' }
         Write-Host "Verified $target"
