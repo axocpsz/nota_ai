@@ -1,3 +1,4 @@
+import { preparePreview, prepareTracks, recordedVoice } from './recordings'
 import { clipBends } from '../core/bends'
 import { preloadBank, sampleVoice } from './soundfont'
 import { drumVoice } from './drumSynth'
@@ -54,7 +55,8 @@ function voice(
   const ctx = target.context
   const gain = ctx.createGain()
   const pluck = program < 8 || (program >= 24 && program < 40)
-  const osc = sampleVoice(ctx, program, hz) ?? ctx.createOscillator()
+  const take = recordedVoice(ctx, program, hz)
+  const osc = take ?? sampleVoice(ctx, program, hz) ?? ctx.createOscillator()
   if ('frequency' in osc) {
     osc.type =
       program === -1 ? 'sine' : program >= 40 ? 'sawtooth' : program < 8 ? 'sine' : 'triangle'
@@ -70,6 +72,23 @@ function voice(
   gain.gain.setValueAtTime(0, at)
   const attack = program === 40 || program === 53 ? 0.035 : pluck ? 0.004 : 0.008
   gain.gain.linearRampToValueAtTime(level, at + Math.min(attack, duration / 3))
+  if (take) {
+    // Preserve the recorded decay and soften quiet strikes. Dampen only after key-up.
+    const release = program === 0 ? 0.32 : 0.14
+    gain.gain.setValueAtTime(level, at + duration)
+    gain.gain.setTargetAtTime(0, at + duration, release / 6)
+    if (program === 0) {
+      const filter = ctx.createBiquadFilter()
+      filter.type = 'lowpass'
+      filter.frequency.value = Math.min(15500, Math.max(hz * 3, 1300 + 13000 * (level / 0.22) ** 2))
+      filter.Q.value = -3
+      osc.connect(filter).connect(gain)
+    } else osc.connect(gain)
+    gain.connect(target)
+    osc.start(at)
+    osc.stop(at + duration + release)
+    return osc
+  }
   if (pluck)
     gain.gain.exponentialRampToValueAtTime(
       Math.max(
@@ -88,9 +107,11 @@ function voice(
   osc.stop(at + duration + 0.02)
   return osc
 }
-export function preview(pitch: number) {
+export async function preview(pitch: number, program = 0, drums = false) {
   const ctx = live()
-  voice(ctx.destination, frequency(pitch), ctx.currentTime, 0.28, 0.18, 27)
+  await preparePreview(program, drums)
+  if (drums) drumVoice(ctx.destination, pitch, 100, ctx.currentTime)
+  else voice(ctx.destination, frequency(pitch), ctx.currentTime, 0.45, 0.18, program)
 }
 export function audible(project: Project) {
   const solo = project.tracks.some((t) => t.solo)
@@ -140,7 +161,7 @@ export async function renderMix(
 ) {
   if (end <= start || end - start > 1800)
     throw new Error('Для экспорта выберите отрывок до 30 минут')
-  if (mode !== 'original') await preloadBank()
+  if (mode !== 'original') await Promise.all([preloadBank(), prepareTracks(audible(project))])
   const ctx = new OfflineAudioContext(2, Math.ceil((end - start) * 44100), 44100)
   const settings = { ...initialPlayback, mode }
   let sound = false
@@ -194,6 +215,22 @@ export class Transport {
     this.stop()
     if (to <= from) return
     const ctx = live()
+    const wait = settings.mode !== 'original' && prepareTracks(audible(project))
+    if (wait) {
+      // Keep the transport clock stationary until the first attack can be scheduled.
+      let cancelled = false
+      this.cancel = () => {
+        cancelled = true
+      }
+      this.read = () => from
+      void wait
+        .then(() => {
+          if (!cancelled)
+            this.play(project, clips, settings, from, to, loopStart, onTick, onEnd, onError)
+        })
+        .catch(onError)
+      return
+    }
     const master = ctx.createGain()
     master.gain.value = settings.volume
     master.connect(ctx.destination)

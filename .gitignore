@@ -34,3 +34,6 @@ playwright-report/
 .vscode/
 .idea/
 /assets/legal/notices.txt
+
+# Licensed recordings bundled with Nota
+!assets/instruments/*.flac

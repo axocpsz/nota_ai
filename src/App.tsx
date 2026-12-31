@@ -1,3 +1,4 @@
+import { GlassNavigation, Atom } from './components/Motion'
 import { useEffect, useRef, useState } from 'react'
 import { analyzeTracks, unscored, instrumentMode } from './services/stems'
 import type { StemGroup } from './services/engine'
@@ -53,6 +54,12 @@ export default function App() {
   // Keep clip URLs while undo/redo can still restore a deleted track.
   const [items, list] = useState<Recent[]>([])
   const [editing, show] = useState(false)
+  const [restoring, setRestoring] = useState<'reading' | 'done'>()
+  useEffect(() => {
+    if (restoring !== 'done') return
+    const hide = window.setTimeout(() => setRestoring(undefined), 670)
+    return () => window.clearTimeout(hide)
+  }, [restoring])
   const [dialog, open] = useState('')
   const [remove, ask] = useState<Recent>()
   const [error, fail] = useState('')
@@ -171,13 +178,16 @@ export default function App() {
   }
   async function restore(data: Promise<{ project: Project; files: Sources }>, copy = false) {
     const next: Clips = new Map()
+    setRestoring('reading')
     try {
       const { project: p, files } = await data
       for (const [key, file] of files) next.set(key, await decode(file, prefs.maxMB))
       if (copy) p.id = id()
       await flush()
       load(p, next)
+      setRestoring('done')
     } catch (e) {
+      setRestoring(undefined)
       dispose(next)
       handle(e)
     }
@@ -187,9 +197,9 @@ export default function App() {
       const input = file ?? (await openFile(add, prefs.maxMB))
       if (!input) return
       player.pause()
-      report({ started: performance.now(), fraction: 0, stage: 'Чтение файла' })
       if (input.name.toLowerCase().endsWith('.nota')) await restore(unpack(input), true)
       else {
+        report({ started: performance.now(), fraction: 0, stage: 'Чтение файла' })
         const clip = await decode(input, prefs.maxMB)
         range(undefined)
         prepare({ clip, kind: add ? 'add' : 'new' })
@@ -426,6 +436,7 @@ export default function App() {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (
+        restoring === 'reading' ||
         e.defaultPrevented ||
         document.querySelector('dialog[open]') ||
         (e.target as HTMLElement)?.closest?.('input,select,textarea,[contenteditable=true]')
@@ -463,47 +474,56 @@ export default function App() {
         e.preventDefault()
         over(false)
         const file = e.dataTransfer.files[0]
-        if (file && !document.querySelector('dialog[open]')) void importFile(file, editing)
+        if (file && restoring !== 'reading' && !document.querySelector('dialog[open]'))
+          void importFile(file, editing)
       }}
     >
-      {editing ? (
-        <Workspace
-          {...{
-            player,
-            clips,
-            prefs,
-            setPrefs: (patch: Partial<Prefs>) => setPrefs((p) => ({ ...p, ...patch })),
-            region,
-            change,
-            home,
-            settings: () => open('settings'),
-            separate: () => {
-              player.pause()
-              open('separate')
-            },
-            analyze: retry,
-            importAudio: () => importFile(undefined, true),
-            act,
-            grid,
-            setGrid,
-            strength,
-            setStrength,
-            zoom,
-            setZoom,
-            status,
-          }}
-        />
-      ) : (
-        <Home
-          piano={options.hasPiano && options.preferPiano}
-          items={items}
-          create={() => load(newProject(), new Map())}
-          open={() => importFile()}
-          settings={() => open('settings')}
-          models={() => open('models')}
-          resume={(key) => restore(recover(key))}
-          remove={ask}
-        />
+      <div style={{ height: '100%' }} inert={restoring === 'reading'}>
+        {editing ? (
+          <Workspace
+            {...{
+              player,
+              clips,
+              prefs,
+              setPrefs: (patch: Partial<Prefs>) => setPrefs((p) => ({ ...p, ...patch })),
+              region,
+              change,
+              home,
+              settings: () => open('settings'),
+              separate: () => {
+                player.pause()
+                open('separate')
+              },
+              analyze: retry,
+              importAudio: () => importFile(undefined, true),
+              act,
+              grid,
+              setGrid,
+              strength,
+              setStrength,
+              zoom,
+              setZoom,
+              status,
+            }}
+          />
+        ) : (
+          <Home
+            piano={options.hasPiano && options.preferPiano}
+            items={items}
+            create={() => load(newProject(), new Map())}
+            open={() => importFile()}
+            settings={() => open('settings')}
+            models={() => open('models')}
+            resume={(key) => restore(recover(key))}
+            remove={ask}
+          />
+        )}
+      </div>
+      <GlassNavigation />
+      {restoring && (
+        <div className={'project-loader ' + restoring} role="status" aria-label="Загрузка проекта">
+          <Atom />
+        </div>
       )}
       {intro && (
         <div className="splash">

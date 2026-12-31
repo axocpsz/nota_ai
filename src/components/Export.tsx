@@ -179,6 +179,12 @@ export function Export({
           </select>
         </Field>
       )}
+      {isAudio && source !== 'original' && selected.some((t) => t.percussion) && (
+        <p>
+          Укажите в титрах записи: Drum samples provided by DrumGizmo.org. MuldjordKit · Lars
+          Muldjord / FreePats · CC BY 4.0.
+        </p>
+      )}
       {error && (
         <p role="alert" className="error">
           {error}

@@ -1,3 +1,4 @@
+import { NoteMotion } from './Motion'
 import { automaticThreshold } from '../analysis/threshold'
 import { useMemo, useEffect, useRef, useState } from 'react'
 import { Minus, Plus, Scissors, AudioLines } from 'lucide-react'
@@ -445,17 +446,13 @@ export function Analysis({ progress, cancel }: { progress: Progress; cancel?: ()
         aria-label="Прогресс"
         aria-valuenow={Math.floor(fraction * 100)}
       >
-        <svg viewBox="0 0 280 140" aria-hidden>
-          {Array.from({ length: 28 * 14 }, (_, i) => (
-            <circle
-              key={i}
-              cx={5 + 10 * (i % 28)}
-              cy={5 + 10 * Math.floor(i / 28)}
-              r="3.3"
-              fill={i < Math.round(fraction * 392) ? 'var(--accent)' : 'var(--line)'}
-            />
-          ))}
-        </svg>
+        <NoteMotion />
+        <progress
+          aria-hidden
+          value={fraction}
+          max={1}
+          style={{ width: '100%', height: 5, accentColor: 'var(--accent)' }}
+        />
         <b>{Math.floor(fraction * 100)}%</b>
       </div>
       <div className="row">
