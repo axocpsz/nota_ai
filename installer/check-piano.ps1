@@ -13,9 +13,10 @@ $progress = [System.Progress[int]]::new()
 New-Item -ItemType Directory $root | Out-Null
 try {
     foreach ($target in @($online, $offline)) {
-        $source = if ($target -eq $online) { $null } else { $online }
+        $source = $null
+        if ($target -eq $offline) { $source = $online.PSObject.BaseObject }
         $task = $transfer.Invoke($null, [object[]]@($source, [string]$target, $progress, $timeout.Token))
-        $task.GetAwaiter().GetResult()
+        $null = $task.GetAwaiter().GetResult()
         if ((Get-FileHash -LiteralPath $target).Hash -ne $hash) { throw 'Incorrect checkpoint hash' }
         Write-Host "Verified $target"
     }
