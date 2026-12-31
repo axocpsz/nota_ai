@@ -59,3 +59,12 @@
 | Электроника | [Печатная плата](https://unsplash.com/photos/a-close-up-of-a-circuit-board-q7Mm81SCMpY) | Уместность угловых соединений и повторяющихся размеров |
 
 Фотографии не включены в проект. Вместо них для импорта нарисована векторная кассета, у которой масштабируются и маркировка, и подвижные части. Лицензии реально поставляемых ресурсов указаны в [реестре](../../assets/ATTRIBUTION.md).
+
+## Движение в студии
+
+Страницы референсов открывались в текстовом виде. Для анимаций использованы описания эффектов, без заимствования исходных кадров, графики и логотипов.
+
+- [Shakuro Graphics, Card Holder](https://dribbble.com/shots/27491328-3D-Card-Holder-Animation-for-Financial-Company-Branding) — [кассета и три карточки](../screenshots/cassette-open.png) с разной глубиной и задержкой раскрытия.
+- [Liquid Glass UI](https://dribbble.com/shots/26586146-Liquid-Glass-UI-Animation-Like-Apple-in-After-Effects) — [локальная линза](../screenshots/tool-lens.png) в группе иконок.
+- [Kinetic Typography](https://dribbble.com/shots/27287258-Kinetic-typography-animation-After-Effects) — [пульсация графических нот](../screenshots/analysis.png) во время распознавания.
+- [Aristotle](https://dribbble.com/shots/27266196-Aristotle-logo-animation) — [орбитальный индикатор](../screenshots/project-atom.png) без логотипа.
