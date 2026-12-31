@@ -12,7 +12,7 @@ import {
 import type { Recent } from '../services/projects'
 import logo from '../../assets/branding/logo.svg'
 import logoDark from '../../assets/branding/logo-dark.svg'
-import cassette from '../../assets/images/cassette.svg'
+import { Cassette } from './Motion'
 import { Mark, Tool } from './ui'
 import '../styles/home.css'
 type Props = {
@@ -72,9 +72,7 @@ export default function Home({
             </div>
             <p className="drop-copy">Или перетащите сюда запись или проект .nota</p>
           </div>
-          <button className="cassette" aria-label="Импортировать запись" onClick={open}>
-            <img src={cassette} alt="" />
-          </button>
+          <Cassette open={open} />
         </section>
         <section className="recent">
           <header>

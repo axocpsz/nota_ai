@@ -36,7 +36,7 @@ jobs:
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-delay 1 --retry-connrefused --fail -sS -o /dev/null "$NOTA_TEST_URL/"
-          npx playwright test tests/browser/soundfont.spec.ts tests/browser/piano.spec.ts
+          npx playwright test tests/browser/soundfont.spec.ts tests/browser/piano.spec.ts tests/browser/motion.spec.ts
       - name: Validate Python modules when present
         if: hashFiles('engine/**/*.py') != ''
         run: |

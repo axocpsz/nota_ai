@@ -110,6 +110,21 @@ try {
     await page.locator('.pr-keys [data-key="69"]').waitFor()
     if ((await page.locator('.pr-keys button').count()) !== 88)
       throw new Error('Keyboard key count')
+    // Exercise real playback through the packaged WebView rather than checking asset URLs alone.
+    await page.evaluate(() => {
+      const proto = AudioBufferSourceNode.prototype
+      const start = proto.start
+      proto.start = function (...args) {
+        if (this.buffer?.sampleRate === 32000 && this.buffer.numberOfChannels === 2) {
+          window.pianoFrames = this.buffer.length
+          proto.start = start
+        }
+        return start.apply(this, args)
+      }
+    })
+    await page.locator('.pr-keys [data-key="69"]').press('Enter')
+    await page.waitForFunction(() => window.pianoFrames > 32000)
+    console.log('Verified local stereo piano playback in WebView2.')
     await page.getByTitle('Развернуть режим разучивания').click()
     await page.getByTitle('Свернуть режим разучивания').click()
     console.log('Verified piano practice and 88 keys in WebView2.')

@@ -90,22 +90,11 @@
   font-size: 13px;
 }
 button.cassette {
-  width: 49%;
-  padding: 0;
-  transform: rotate(-7deg);
-  transition: transform 0.24s;
-  background: none !important;
-  filter: drop-shadow(0 22px 19px #0004);
-}
-button.cassette:hover:not(:disabled) {
-  transform: rotate(-4deg) translateY(-2px);
-}
-button.cassette:active:not(:disabled) {
-  transform: rotate(-4deg) scale(0.98);
-}
-.cassette img {
-  width: 100%;
+  width: min(47%, 65vh, 660px);
   display: block;
+  padding: 0;
+  perspective: 1100px;
+  background: none !important;
 }
 .recent {
   margin-top: clamp(24px, 4.2vh, 56px);
@@ -191,8 +180,8 @@ button.cassette:active:not(:disabled) {
     padding-block: 26px;
     min-height: 320px;
   }
-  .cassette img {
-    max-height: 36vh;
+  button.cassette {
+    width: min(46%, 55vh);
   }
   .recent {
     margin-top: 22px;
