@@ -4,13 +4,13 @@ import { parseMidi } from 'midi-file'
 import { newProject, note } from '../../src/core/model'
 import { pack } from '../../src/services/projects'
 
-async function openBend(page: Page) {
+async function openBend(page: Page, pitch = 69) {
   const project = newProject('Bend')
   const track = project.tracks[0]
   track.notes.push(
     note(
       {
-        pitch: 69,
+        pitch,
         start: 0,
         end: 1.5,
         velocity: 100,
@@ -29,7 +29,7 @@ async function openBend(page: Page) {
     page.getByRole('button', { name: 'Открыть файл', exact: true }).click(),
   ])
   await dialog.setFiles({ name: 'Bend.nota', mimeType: 'application/octet-stream', buffer })
-  await expect(page.locator('.nt-block[data-note]').first()).toContainText('A4')
+  await expect(page.locator('.nt-block[data-note]').first()).toBeVisible()
 }
 
 async function render(page: Page, format: 'mid' | 'wav') {
@@ -87,10 +87,19 @@ function spectrum(wav: Buffer, start: number) {
   return { frequency, harmonicRatio: amplitude(2 * frequency) / peak }
 }
 
-test('local SoundFont changes timbre and keeps the bend in WAV and MIDI', async ({ page }) => {
+test('recorded instruments change timbre and keep the bend in WAV and MIDI', async ({ page }) => {
   const bank = page.waitForResponse(
     (response) => response.ok() && new URL(response.url()).pathname.endsWith('.sf2'),
   )
+  const responses: string[] = []
+  page.on('response', (r) => {
+    if (
+      r.ok() &&
+      new URL(r.url()).pathname.endsWith('.flac') &&
+      r.request().resourceType() === 'fetch'
+    )
+      responses.push(r.url())
+  })
   await page.goto('/')
   expect(new URL((await bank).url()).origin).toBe(new URL(page.url()).origin)
   await openBend(page)
@@ -112,8 +121,30 @@ test('local SoundFont changes timbre and keeps the bend in WAV and MIDI', async 
     body: JSON.stringify({ attack, plateau, piano }),
     contentType: 'application/json',
   })
-  expect(piano.frequency).toBe(attack.frequency)
+  expect(Math.abs(piano.frequency - 440)).toBeLessThan(2)
+  for (const name of ['clean', 'piano'])
+    expect(responses.some((url) => url.includes('/' + name))).toBe(true)
   // The fallback sine and triangle oscillators both lack a second harmonic.
   expect(Math.min(piano.harmonicRatio, attack.harmonicRatio)).toBeGreaterThan(0.1)
   expect(Math.abs(piano.harmonicRatio - attack.harmonicRatio)).toBeGreaterThan(0.1)
+})
+
+test('all instrument families decode locally and render distinct PCM', async ({ page }) => {
+  const failed: string[] = []
+  page.on('console', (m) => {
+    if (m.text().includes('резервный синтез')) failed.push(m.text())
+  })
+  await page.goto('/')
+  await openBend(page, 42)
+  const program = page.getByRole('combobox', { name: 'Инструмент', exact: true })
+  const signatures = new Set<string>()
+  for (const number of ['0', '24', '25', '27', '30', '33', 'drums']) {
+    await program.selectOption(number)
+    await program.blur()
+    const audio = await render(page, 'wav')
+    expect(audio.subarray(44).some((b) => b !== 0)).toBe(true)
+    signatures.add(audio.subarray(3000, 3500).toString('base64'))
+  }
+  expect(signatures.size).toBe(7)
+  expect(failed).toEqual([])
 })

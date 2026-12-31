@@ -512,7 +512,7 @@ export function Workspace({
                 select,
                 seek,
                 edit,
-                preview,
+                preview: (pitch) => void preview(pitch, t.program, t.percussion),
               }}
             />
           </div>

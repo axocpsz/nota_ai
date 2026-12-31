@@ -1,3 +1,4 @@
+import { recordedDrum } from './recordings'
 const banks = new WeakMap<BaseAudioContext, Map<number, AudioBuffer>>()
 // A short pitch sweep for the kick and filtered deterministic noise for the snares and hats.
 export function drumVoice(target: AudioNode, pitch: number, velocity: number, time: number) {
@@ -8,7 +9,7 @@ export function drumVoice(target: AudioNode, pitch: number, velocity: number, ti
     banks.set(ctx, bank)
   }
   const kind = pitch < 37 ? 36 : pitch < 41 ? 38 : 42
-  let buffer = bank.get(kind)
+  let buffer = recordedDrum(pitch, velocity) ?? bank.get(kind)
   if (!buffer) {
     const length = Math.floor(ctx.sampleRate * (kind === 42 ? 0.105 : 0.36))
     buffer = ctx.createBuffer(1, length, ctx.sampleRate)
