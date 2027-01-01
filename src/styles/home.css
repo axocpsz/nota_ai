@@ -4,15 +4,12 @@
   flex-direction: column;
   overflow: auto;
 }
-.home nav,
-.home footer {
+.home nav {
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 0 clamp(20px, 3vw, 64px);
   flex-shrink: 0;
-}
-.home nav {
   height: 68px;
   border-bottom: 1px solid var(--line);
 }
@@ -25,14 +22,11 @@
   font-family: inherit;
   font-size: 13px;
 }
-.home footer {
-  margin-top: auto;
-  height: 44px;
-  border-top: 1px solid var(--line);
+.home nav small {
   color: var(--muted);
   font: 11px var(--mono);
+  margin-left: -9px;
 }
-.home footer span,
 .models-button {
   display: flex;
   align-items: center;
@@ -40,7 +34,11 @@
 }
 .home-inner {
   width: min(90%, 1440px);
-  margin: clamp(18px, 4.2vh, 64px) auto;
+  margin: clamp(12px, 2.5vh, 36px) auto 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
 }
 .deck {
   position: relative;
@@ -51,8 +49,8 @@
   background: var(--panel);
   border-radius: 28px;
   overflow: hidden;
-  padding: clamp(32px, 5vh, 80px) 5.6%;
-  min-height: clamp(340px, 48vh, 640px);
+  padding: clamp(15px, 2.4vh, 30px) 5.6%;
+  flex: none;
 }
 .deck:before {
   content: '';
@@ -68,19 +66,19 @@
 }
 .wordmark,
 .wordmark img {
-  width: min(29vw, 420px);
+  width: clamp(140px, 17vw, 260px);
 }
 .deck h1 {
-  font-size: clamp(19px, 1.88vw, 32px);
+  font-size: clamp(17px, 1.6vw, 26px);
   letter-spacing: -0.045em;
   line-height: 1.25;
   font-weight: 450;
-  margin-top: 22px;
+  margin-top: 12px;
 }
 .deck-actions {
   display: flex;
   gap: 10px;
-  margin: clamp(22px, 4.2vh, 52px) 0 15px;
+  margin: clamp(14px, 2.3vh, 30px) 0 10px;
 }
 .deck-actions button {
   height: 46px;
@@ -90,20 +88,27 @@
   font-size: 13px;
 }
 button.cassette {
-  width: min(47%, 65vh, 660px);
+  width: min(42%, clamp(210px, 33vh, 365px));
+  margin-right: 10%;
   display: block;
   padding: 0;
   perspective: 1100px;
   background: none !important;
 }
 .recent {
-  margin-top: clamp(24px, 4.2vh, 56px);
+  margin-top: clamp(12px, 2.8vh, 36px);
+  overflow: auto;
+  flex: 1;
 }
 .recent header {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding-bottom: 14px;
+  padding-bottom: 9px;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 1;
   border-bottom: 1px solid var(--line);
 }
 .recent h2 {
@@ -156,7 +161,8 @@ button.cassette {
 }
 .recent-row button:first-child {
   flex: 1;
-  padding: 20px 12px;
+  padding: 13px 10px;
+  min-width: 0;
   justify-content: start;
 }
 .recent-row b {
@@ -169,25 +175,16 @@ button.cassette {
   font: 12px var(--mono);
   color: var(--muted);
 }
+
 @media (max-height: 780px) {
   .home nav {
-    height: 56px;
+    height: 54px;
   }
-  .home-inner {
-    margin: 20px auto;
-  }
-  .deck {
-    padding-block: 26px;
-    min-height: 320px;
-  }
-  button.cassette {
-    width: min(46%, 55vh);
-  }
-  .recent {
-    margin-top: 22px;
+  .deck-actions button {
+    height: 40px;
   }
   .first-run {
-    padding: 18px 0;
+    padding: 14px 0;
   }
 }
 @media (max-width: 980px) {
@@ -200,44 +197,66 @@ button.cassette {
     font-size: 13px;
   }
   button.cassette {
-    width: 43%;
+    margin-right: 3%;
+    width: min(39%, 30vh);
   }
   .drop-copy {
     font-size: 12px;
+  }
+  .home-inner {
+    width: 94%;
   }
 }
 @media (max-width: 760px) {
   .home nav .caption,
   .home nav .nav-rule,
-  .recent-row small,
-  .home footer .nav-rule {
+  .recent-row small {
     display: none;
-  }
-  .deck {
-    padding: 26px;
-    min-height: 260px;
   }
   .deck-actions {
     flex-wrap: wrap;
   }
-  .deck h1 {
-    max-width: 290px;
-  }
-  .deck-info {
-    max-width: 64%;
-  }
-  button.cassette {
-    position: absolute;
-    right: 3%;
-  }
-  .home footer {
-    font-size: 10px;
-    gap: 6px;
-  }
-  .home-inner {
-    width: 94%;
-  }
   .first-run {
     gap: 12px;
+  }
+}
+@media (max-height: 560px) {
+  .home nav {
+    height: 44px;
+  }
+  .deck {
+    padding-block: 10px;
+    border-radius: 16px;
+  }
+  .wordmark,
+  .wordmark img {
+    width: 128px;
+  }
+  .deck h1 {
+    margin-top: 6px;
+    font-size: 16px;
+  }
+  .deck-actions {
+    margin: 10px 0 5px;
+  }
+  .deck-actions button {
+    height: 35px;
+  }
+  button.cassette {
+    width: 165px;
+  }
+  .recent-row button:first-child {
+    padding-block: 10px;
+  }
+  .recent header {
+    padding-bottom: 4px;
+  }
+}
+@media (max-height: 400px), (max-width: 620px) {
+  .home-inner {
+    flex: none;
+  }
+  .recent {
+    overflow: visible;
   }
 }

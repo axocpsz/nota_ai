@@ -1,13 +1,12 @@
 .workspace {
   height: 100%;
   display: grid;
-  grid-template-rows: 66px 54px minmax(0, 1fr) 32px;
+  grid-template-rows: 66px 54px minmax(0, 1fr);
   grid-template-columns: 100%;
   background: var(--bg);
 }
 .transport,
 .workspace-bar,
-.workspace footer,
 .mixer header {
   display: flex;
   align-items: center;
@@ -29,7 +28,8 @@
   font-weight: 550;
   padding: 6px;
 }
-.project-title {
+.project-heading {
+  min-width: 0;
   width: clamp(90px, 13vw, 240px);
 }
 .transport .play {
@@ -205,20 +205,29 @@
   padding: 5px 0;
 }
 .wave-toggle span,
-.workspace footer > span {
+.transport .project-title {
+  width: 100%;
+  padding-block: 1px;
+  height: 22px;
+}
+.project-heading span,
+.harmony {
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 32vw;
-}
-.workspace footer {
-  font: 11px var(--mono);
+  font: 11px/14px var(--mono);
   color: var(--muted);
-  gap: 14px;
-  border-top: 1px solid var(--line);
+  padding-inline: 6px;
 }
-.workspace footer b {
+.harmony {
+  text-align: right;
+  padding-inline: 0 6px;
+}
+.harmony b {
   color: var(--text);
+  margin-right: 8px;
 }
 .scrim {
   position: absolute;
@@ -265,7 +274,7 @@
   .transport .clock {
     font-size: 16px;
   }
-  .transport .project-title {
+  .transport .project-heading {
     width: 85px;
   }
   .segments button {
@@ -280,7 +289,7 @@
 }
 @media (max-height: 740px) {
   .workspace {
-    grid-template-rows: 54px 46px minmax(0, 1fr) 28px;
+    grid-template-rows: 54px 46px minmax(0, 1fr);
   }
   .lower .wave {
     height: 42px;
@@ -294,7 +303,7 @@
 }
 @media (max-height: 550px) {
   .workspace {
-    grid-template-rows: 44px 42px minmax(0, 1fr) 22px;
+    grid-template-rows: 44px 42px minmax(0, 1fr);
   }
   .lower .wave {
     height: 24px;

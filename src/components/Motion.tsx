@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { animateNotes } from '../animations/kinetic'
 import cassette from '../../assets/images/cassette.svg'
 import '../styles/motion.css'
 
@@ -47,15 +48,11 @@ export function Cassette({ open }: { open: () => void }) {
 }
 
 export function NoteMotion() {
-  return (
-    <div className="note-motion" aria-hidden>
-      {[0, 2, 1, 0, 1, 2, 0].map((n, i) => (
-        <span key={i} style={{ animationDelay: -i * 0.16 + 's' }}>
-          <Glyph type={n} />
-        </span>
-      ))}
-    </div>
-  )
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    if (canvas.current) return animateNotes(canvas.current)
+  }, [])
+  return <canvas aria-hidden className="note-motion" ref={canvas} width="768" height="432" />
 }
 
 export function Atom() {
