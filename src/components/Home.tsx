@@ -40,10 +40,15 @@ export default function Home({
       <nav>
         <Mark />
         <b>NOTA</b>
+        <small>v{version}</small>
         <span className="nav-rule" />
         <span className="caption">Студия транскрипции</span>
         <div className="grow" />
-        <button className="models-button" onClick={models}>
+        <button
+          className="models-button"
+          title={(piano ? 'Piano CRNN' : 'Basic Pitch') + ' · CPU · Локальная обработка'}
+          onClick={models}
+        >
           <Cpu />
           Модели
           <i className="status-dot" />
@@ -126,15 +131,6 @@ export default function Home({
           )}
         </section>
       </div>
-      <footer>
-        <span>
-          <i className="status-dot" />
-          {piano ? 'Piano CRNN' : 'Basic Pitch'} · CPU
-        </span>
-        <div className="grow" />
-        Локальная обработка
-        <span className="nav-rule" />v{version}
-      </footer>
     </main>
   )
 }

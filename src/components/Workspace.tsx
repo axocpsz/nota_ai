@@ -6,7 +6,6 @@ import {
   ChevronUp,
   FolderOpen,
   Guitar,
-  Headphones,
   Import,
   Metronome,
   Minus,
@@ -307,21 +306,26 @@ export function Workspace({
         <Tool label="К проектам" onClick={home}>
           <Mark />
         </Tool>
-        <input
-          className="project-title"
-          key={project.title}
-          aria-label="Название проекта"
-          maxLength={100}
-          defaultValue={project.title}
-          onBlur={(e) => {
-            const title = e.target.value.trim() || project.title
-            if (title !== project.title) commit({ ...project, title })
-            else e.target.value = title
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur()
-          }}
-        />
+        <div className="project-heading">
+          <input
+            className="project-title"
+            key={project.title}
+            aria-label="Название проекта"
+            maxLength={100}
+            defaultValue={project.title}
+            onBlur={(e) => {
+              const title = e.target.value.trim() || project.title
+              if (title !== project.title) commit({ ...project, title })
+              else e.target.value = title
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur()
+            }}
+          />
+          <span role="status" title={status}>
+            {status}
+          </span>
+        </div>
         <Tool label="Открыть файл" className="wide-only" onClick={() => act('open')}>
           <FolderOpen />
         </Tool>
@@ -423,8 +427,11 @@ export function Workspace({
         >
           <Guitar />
         </Tool>
-        <div className="grow" />
+        <div className="grow harmony" title={t.name + ' · ' + t.notes.length + ' нот'}>
+          {chord && <b>{chord}</b>} {project.key || '—'} · {meterLabel(project)}
+        </div>
         <select
+          title={'Скорость · ' + Math.round(s.rate * 100) + '%'}
           aria-label="Источник воспроизведения"
           value={s.mode}
           onChange={(e) => set({ mode: e.target.value as SourceMode })}
@@ -579,19 +586,6 @@ export function Workspace({
           </div>
         )}
       </div>
-      <footer>
-        <Headphones />
-        <span>{t.name}</span>
-        <span className="nav-rule" />
-        {t.notes.length} нот{chord && <b>{chord}</b>}
-        <div className="grow" />
-        <span>{status}</span>
-        <span className="nav-rule" />
-        <span>{Math.round(s.rate * 100)}%</span>
-        <span>
-          {project.key || '—'} · {meterLabel(project)}
-        </span>
-      </footer>
       {playSettings && <PlaybackDialog player={player} close={() => showPlay(false)} />}
     </main>
   )
