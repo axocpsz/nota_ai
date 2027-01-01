@@ -10,7 +10,7 @@ if [[ "$private" == false ]]; then
   [[ "$GITHUB_REPOSITORY" == axocpsz/nota_ai && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
   [[ "$GITHUB_REF" == refs/heads/main ]]
   tag="${PUBLIC_TAG:-}"
-  [[ "$tag" == preview-0.1.2 || "$tag" == preview-0.1.3 || "$tag" == preview-0.1.4 || "$tag" == preview-0.1.5 ]]
+  [[ "$tag" == preview-0.1.2 || "$tag" == preview-0.1.3 || "$tag" == preview-0.1.4 || "$tag" == preview-0.1.5 || "$tag" == preview-0.1.6 ]]
   sha=$(git rev-parse --verify "refs/tags/$tag^{commit}")
   git merge-base --is-ancestor "$sha" HEAD
   [[ "$(git show "$sha:package.json" | jq -r .version)" == "${tag#preview-}" ]]
@@ -60,6 +60,19 @@ if [[ "$tag" == preview-0.1.5 ]]; then
 **Новое в 0.1.5** — падающие ноты с подсветкой клавиш и выбор модели для фортепиано.
 
 Basic Pitch уже встроена. Чтобы включить Piano CRNN, выберите папку в **Настройки → Диски → Дополнительные модели** и укажите её же в [загрузчике весов Piano CRNN](https://github.com/$GITHUB_REPOSITORY/releases/download/models-1/Nota-Piano-CRNN-Setup-x64.exe). В режимах **Авто** и **Фортепиано** переключайтесь между моделями в поле **Модель нот**.
+
+END
+elif [[ "$tag" == preview-0.1.6 ]]; then
+  cat >> notes.md <<END
+**Новое в 0.1.6**
+
+- В синтезе и экспорте WAV и FLAC звучат 185 записей рояля Yamaha C5, гитар, баса и ударных. Звуки входят в приложение.
+- На главном экране больше места для недавних проектов. Кассета с нотами открывается по кругу. При анализе ноты движутся в трёх строках.
+- Статус сохранения теперь под названием проекта. Нижняя строка убрана.
+
+[Источники звуков и лицензии](https://github.com/$GITHUB_REPOSITORY/blob/$sha/assets/instruments/CREDITS.md) · [Установщики дополнительных моделей](https://github.com/$GITHUB_REPOSITORY/releases/tag/models-1)
+
+Drum samples provided by DrumGizmo.org.
 
 END
 fi

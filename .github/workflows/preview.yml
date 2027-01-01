@@ -7,7 +7,7 @@ on:
       public_tag:
         description: Explicitly approved public preview (main only)
         type: choice
-        options: ['none', 'preview-0.1.2', 'preview-0.1.3', 'preview-0.1.4', 'preview-0.1.5']
+        options: ['none', 'preview-0.1.2', 'preview-0.1.3', 'preview-0.1.4', 'preview-0.1.5', 'preview-0.1.6']
         default: 'none'
 permissions:
   contents: read
