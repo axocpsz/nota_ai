@@ -62,9 +62,9 @@
 
 ## Движение в студии
 
-Страницы референсов открывались в текстовом виде. Для анимаций использованы описания эффектов, без заимствования исходных кадров, графики и логотипов.
+Для 0.1.6 в браузере просмотрены ролики Card Holder и Kinetic Typography. По кадрам сверены фазы поворота, появления карточек и деформации строк. В приложение входят только собственная графика и код анимаций.
 
-- [Shakuro Graphics, Card Holder](https://dribbble.com/shots/27491328-3D-Card-Holder-Animation-for-Financial-Company-Branding) — [кассета и три карточки](../screenshots/cassette-open.png) с разной глубиной и задержкой раскрытия.
+- [Shakuro Graphics, Card Holder](https://dribbble.com/shots/27491328-3D-Card-Holder-Animation-for-Financial-Company-Branding) — [кассета и три карточки](../screenshots/cassette-open.png) с поворотом корпуса и ступенчатым раскрытием веера. Фазы повторяются через 4,67 с.
 - [Liquid Glass UI](https://dribbble.com/shots/26586146-Liquid-Glass-UI-Animation-Like-Apple-in-After-Effects) — [локальная линза](../screenshots/tool-lens.png) в группе иконок.
-- [Kinetic Typography](https://dribbble.com/shots/27287258-Kinetic-typography-animation-After-Effects) — [пульсация графических нот](../screenshots/analysis.png) во время распознавания.
+- [Полина Соколова, Kinetic Typography](https://dribbble.com/shots/27287258-Kinetic-typography-animation-After-Effects) — [три строки графических нот](../screenshots/analysis.png), локальное растяжение и повторяющиеся дуги. Цикл длится 6,08 с.
 - [Aristotle](https://dribbble.com/shots/27266196-Aristotle-logo-animation) — [орбитальный индикатор](../screenshots/project-atom.png) без логотипа.
