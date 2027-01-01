@@ -10,7 +10,7 @@ sha=$(gh api "$api/actions/runs/$RUN_ID" | jq -er --arg repo "$GITHUB_REPOSITORY
     select(.path==".github/workflows/weights.yml" and .event=="pull_request" and
       .head_repository.full_name==$repo and .conclusion=="success") | .head_sha')
 git merge-base --is-ancestor "$sha" HEAD
-git diff --exit-code "$sha" HEAD -- installer/Weights.cs installer/check-piano.ps1 assets/branding/setup.ico
+git diff --exit-code "$sha" HEAD -- installer/Weights.cs installer/check-piano.ps1 installer/check-transfer.ps1 assets/branding/setup.ico
 gh api "$api/actions/runs/$RUN_ID/artifacts" > "$work/artifacts.json"
 download() {
   local record digest id

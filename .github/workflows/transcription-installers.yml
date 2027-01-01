@@ -1,0 +1,112 @@
+name: Transcription installers
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'installer/**'
+      - '.github/workflows/transcription-installers.yml'
+      - 'assets/branding/setup.ico'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {flag: PIANO, name: High-Resolution-Piano-Transcription}
+          - {flag: ARIA, name: Aria-AMT}
+          - {flag: MT3, name: YourMT3-Plus}
+          - {flag: TABCNN, name: TabCNN-Plus-SynthTab}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Compile x64 installer and check error handling
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory weights
+          $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          $name = "weights\Nota-${{ matrix.name }}-Setup-x64.exe"
+          & $compiler /nologo /target:winexe /platform:x64 /codepage:65001 /optimize+ /reference:System.Net.Http.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /win32icon:assets\branding\setup.ico /define:${{ matrix.flag }} "/out:$name" .\installer\Weights.cs
+          if ($LASTEXITCODE -ne 0) { throw "Compile failed for $name" }
+          $test = Start-Process -FilePath $name -ArgumentList '--self-test' -Wait -PassThru
+          if ($test.ExitCode -ne 0) { throw "Installer self-test failed for $name" }
+      - name: Test full download, offline import, size and SHA-256
+        shell: powershell
+        run: .\installer\check-transfer.ps1 -Name '${{ matrix.name }}'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-${{ matrix.flag }}
+          path: weights/*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: window-${{ matrix.flag }}
+          path: '*-installer.png'
+          if-no-files-found: error
+  bundle:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: verified-*
+          merge-multiple: true
+          path: bundle
+      - run: |
+          cd bundle
+          test "$(ls *.exe | wc -l)" = 4
+          sha256sum Nota-{High-Resolution-Piano-Transcription,Aria-AMT,YourMT3-Plus,TabCNN-Plus-SynthTab}-Setup-x64.exe > SHA256SUMS.txt
+          cp ../installer/transcription.md README.txt
+          zip -X ../Nota-Transcription-Installers-x64.zip *.exe SHA256SUMS.txt README.txt
+          unzip -t ../Nota-Transcription-Installers-x64.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Transcription-Installers
+          path: Nota-Transcription-Installers-x64.zip
+          if-no-files-found: error
+  publish:
+    needs: bundle
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'axocpsz/nota_ai'
+    runs-on: ubuntu-latest
+    concurrency: models-1-piano
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: Transcription-Installers
+      - name: Publish the verified pack without overwriting existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          file=Nota-Transcription-Installers-x64.zip
+          for tag in preview-0.1.7 models-1; do
+            gh release view "$tag" --json body -q .body > previous.md
+            if ! gh release view "$tag" --json assets -q '.assets[].name' | grep -Fx "$file"; then
+              gh release upload "$tag" "$file"
+            fi
+            gh release download "$tag" -D "$tag" -p "$file"
+            unzip -q "$tag/$file" -d "$tag"
+            (cd "$tag" && sha256sum -c SHA256SUMS.txt)
+            if ! grep -Fq "$file" previous.md; then
+              {
+                echo "**[Скачать ZIP четырёх установщиков весов для распознавания](https://github.com/$GH_REPO/releases/download/$tag/$file)**"
+                echo
+                echo "High-resolution Piano Transcription работает в Nota 0.1.7 как Piano CRNN. Установщики Aria-AMT, YourMT3+ и TabCNN+ · SynthTab сохраняют веса для внешних движков. В 0.1.7 эти три модели не запускаются. Подробности в README.txt внутри архива. EXE не подписаны."
+                echo
+                sed -e 's/Все три установщика в одном ZIP/Отдельный ZIP для Piano CRNN и Demucs 4 и 6/' -e 's@preview-0.1.6/Nota-Engine@preview-0.1.7/Nota-Engine@g' previous.md
+              } > notes.md
+              gh release edit "$tag" --notes-file notes.md
+            fi
+          done
+          cmp "preview-0.1.7/$file" "models-1/$file"
+          sha256sum "preview-0.1.7/$file"
