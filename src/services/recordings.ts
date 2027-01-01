@@ -8,7 +8,7 @@ const urls = import.meta.glob('../../assets/instruments/*.flac', {
   query: '?url',
 }) as Record<string, string>
 type Family = keyof typeof regions
-type Take = { key: number; cents: number; soft: boolean; buffer: AudioBuffer }
+type Take = { key: number; cents: number; soft: boolean; loopStart?: number; buffer: AudioBuffer }
 const programs: Record<number, Family> = {
   0: 'piano',
   24: 'nylon',
@@ -16,6 +16,9 @@ const programs: Record<number, Family> = {
   27: 'clean',
   30: 'drive',
   33: 'bass',
+  40: 'violin',
+  53: 'vocal',
+  80: 'synth',
 }
 const banks = new Map<Family, Take[]>()
 const loading = new Map<Family, Promise<void>>()
@@ -30,12 +33,16 @@ async function decode(name: Family) {
   const entries = regions[name]
   if (pcm.length !== entries.reduce((n, r) => n + r.count, 0)) throw Error('Invalid sample index')
   let start = 0
-  const takes = entries.map(({ key, count, cents, soft }) => {
+  const takes = entries.map((entry) => {
+    const { key, count, cents, soft } = entry
+    const loopStart = 'loopStart' in entry ? entry.loopStart : undefined
+    if (loopStart !== undefined && (loopStart < 1 || loopStart >= count))
+      throw Error('Invalid loop')
     const buffer = decoder.createBuffer(pcm.numberOfChannels, count, pcm.sampleRate)
     for (let i = 0; i < pcm.numberOfChannels; i++)
       buffer.copyToChannel(pcm.getChannelData(i).subarray(start, start + count), i)
     start += count
-    return { key, cents, soft, buffer }
+    return { key, cents, soft, loopStart, buffer }
   })
   banks.set(name, takes)
 }
@@ -73,6 +80,11 @@ export function recordedVoice(ctx: BaseAudioContext, program: number, hz: number
   )
   const source = ctx.createBufferSource()
   source.buffer = take.buffer
+  if (take.loopStart !== undefined) {
+    source.loopStart = take.loopStart / take.buffer.sampleRate
+    source.loopEnd = take.buffer.duration
+    source.loop = true
+  }
   source.playbackRate.value = hz / frequency(take.key + take.cents / 100)
   return source
 }
