@@ -10,7 +10,7 @@ if [[ "$private" == false ]]; then
   [[ "$GITHUB_REPOSITORY" == axocpsz/nota_ai && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
   [[ "$GITHUB_REF" == refs/heads/main ]]
   tag="${PUBLIC_TAG:-}"
-  [[ "$tag" == preview-0.1.2 || "$tag" == preview-0.1.3 || "$tag" == preview-0.1.4 || "$tag" == preview-0.1.5 || "$tag" == preview-0.1.6 ]]
+  [[ "$tag" == preview-0.1.2 || "$tag" == preview-0.1.3 || "$tag" == preview-0.1.4 || "$tag" == preview-0.1.5 || "$tag" == preview-0.1.6 || "$tag" == preview-0.1.7 ]]
   sha=$(git rev-parse --verify "refs/tags/$tag^{commit}")
   git merge-base --is-ancestor "$sha" HEAD
   [[ "$(git show "$sha:package.json" | jq -r .version)" == "${tag#preview-}" ]]
@@ -71,6 +71,19 @@ elif [[ "$tag" == preview-0.1.6 ]]; then
 - Статус сохранения теперь под названием проекта. Нижняя строка убрана.
 
 [Источники звуков и лицензии](https://github.com/$GITHUB_REPOSITORY/blob/$sha/assets/instruments/CREDITS.md) · [Установщики дополнительных моделей](https://github.com/$GITHUB_REPOSITORY/releases/tag/models-1)
+
+Drum samples provided by DrumGizmo.org.
+
+END
+elif [[ "$tag" == preview-0.1.7 ]]; then
+  cat >> notes.md <<END
+**Новое в 0.1.7**
+
+- Вокал, скрипка и синтезатор получили 58 дополнительных звуков с плавными петлями для длинных нот. Во всех десяти тембрах работают локальные банки.
+- Главный экран открывает файлы через папку со светодиодами. Обновлены подсветка значков и анимации загрузки проекта.
+- Анализ теперь занимает всё окно. Ряды нот движутся в обе стороны.
+
+[Установщики моделей и условия использования](https://github.com/$GITHUB_REPOSITORY/releases/tag/models-1) · [Источники звуков](https://github.com/$GITHUB_REPOSITORY/blob/$sha/assets/instruments/CREDITS.md)
 
 Drum samples provided by DrumGizmo.org.
 
