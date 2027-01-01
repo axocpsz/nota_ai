@@ -97,6 +97,9 @@ button.cassette {
 }
 .recent {
   margin-top: clamp(12px, 2.8vh, 36px);
+  padding-bottom: 12px;
+  scroll-padding-top: 50px;
+  scroll-padding-bottom: 12px;
   overflow: auto;
   flex: 1;
 }

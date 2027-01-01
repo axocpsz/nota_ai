@@ -59,16 +59,15 @@ export function animateNotes(canvas: HTMLCanvasElement) {
           const u = x + power * (76 * d + 34 * Math.sin(4 * d + angle))
           const wave = Math.sin(x * 0.021 + angle)
           const bend = power * (36 + 27 * wave)
-          const arc = Math.cos(x * 0.016 + angle) * 62
-          const fold = 1.6 + power * 2.6
+          const arc = Math.cos(x * 0.016 + angle) * 145
+          const fold = 1.3 + power * 1.8
+          const sweep = x + 124 * power * Math.sin(angle + x * 0.006)
           for (let y = 0; y < height; y++) {
             const t = y / height - 0.5
             // The bottom row stretches into repeated arcs. All sampling
             // wraps within the same line, leaving the gutters untouched.
             const sx =
-              row === 2
-                ? u * (1 - 0.77 * power) + center * 0.77 * power + t * 9
-                : u + t * (bend * (row === 0 ? 1 : -2) - 12)
+              row === 2 ? sweep + 52 * t * wave : u + t * (bend * (row === 0 ? 1 : -2) - 12)
             const sy =
               row === 2
                 ? y * fold + arc + 3 * Math.floor(y / 5)
