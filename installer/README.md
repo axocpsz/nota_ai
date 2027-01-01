@@ -1,8 +1,12 @@
 ## Установщики моделей Nota для Windows x64
 
-**[Все три установщика в одном ZIP](https://github.com/axocpsz/nota_ai/releases/download/models-1/Nota-Model-Installers-x64.zip)**
+**[ZIP четырёх установщиков весов для распознавания](https://github.com/axocpsz/nota_ai/releases/download/preview-0.1.7/Nota-Transcription-Installers-x64.zip)** · [Подробности](https://github.com/axocpsz/nota_ai/blob/main/installer/transcription.md)
 
-Распакуйте архив и запускайте только нужные EXE. Basic Pitch уже встроена в приложение. Для Demucs дополнительно нужен [модуль CPU](https://github.com/axocpsz/nota_ai/releases/download/preview-0.1.6/Nota-Engine-cpu-x64.zip). Распакуйте папку `nota-engine` рядом с `nota.exe`.
+Для работы в Nota 0.1.7 используйте High-resolution Piano Transcription (Piano CRNN). Установщики Aria-AMT, YourMT3+ и TabCNN+ · SynthTab сохраняют веса для внешних движков. Эти три модели в приложении пока не запускаются.
+
+**[Отдельный ZIP для Piano CRNN и Demucs 4 и 6](https://github.com/axocpsz/nota_ai/releases/download/models-1/Nota-Model-Installers-x64.zip)**
+
+Распакуйте архив и запускайте только нужные EXE. Basic Pitch уже встроена в приложение. Для Demucs дополнительно нужен [модуль CPU](https://github.com/axocpsz/nota_ai/releases/download/preview-0.1.7/Nota-Engine-cpu-x64.zip). Распакуйте папку `nota-engine` рядом с `nota.exe`.
 
 Здесь только загрузчики весов. Файлы приложения в этот выпуск не входят. Установщики не подписаны. Для первой загрузки нужен интернет.
 

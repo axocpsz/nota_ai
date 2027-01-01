@@ -1,12 +1,13 @@
 # Состояние разработки
 
-**1 января 2027 года. [Последняя версия в GitHub Releases — 0.1.6](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.6).** Сквозной сценарий от записи до MIDI реализован. Этапы 3–9 выполнены частично. Критерии версии 1.0 остаются в [TODO.md](TODO.md).
+**1 января 2027 года. [Последняя версия в GitHub Releases — 0.1.7](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.7).** Сквозной сценарий от записи до MIDI реализован. Этапы 3–9 выполнены частично. Критерии версии 1.0 остаются в [TODO.md](TODO.md).
 
 ## 0.1.7 · 1 января
 
-[PR №10](https://github.com/axocpsz/nota_ai/pull/10) объединён коммитом `2147d05`. Исходный код сборки `c2e21ee`. Проверены контрольные суммы установщика и переносного архива. В Releases опубликован только ZIP установщиков моделей. [Windows x64](https://github.com/axocpsz/nota_ai/actions/runs/53134162747) · [Проверки](https://github.com/axocpsz/nota_ai/actions/runs/53134162700) · [Публикация установщиков](https://github.com/axocpsz/nota_ai/actions/runs/53134967114).
+[PR №10](https://github.com/axocpsz/nota_ai/pull/10) объединён коммитом `2147d05`. Исходный код сборки `c2e21ee`. Проверены контрольные суммы установщика и переносного архива. [Публикация 0.1.7](https://github.com/axocpsz/nota_ai/actions/runs/53147954001) включает также модуль CPU. Все три SHA-256 совпали с данными GitHub. [Windows x64](https://github.com/axocpsz/nota_ai/actions/runs/53134162747) · [Проверки](https://github.com/axocpsz/nota_ai/actions/runs/53134162700) · [Публикация установщиков](https://github.com/axocpsz/nota_ai/actions/runs/53134967114).
 
-- В [models-1](https://github.com/axocpsz/nota_ai/releases/tag/models-1) добавлен один архив с тремя загрузчиками, инструкцией и SHA-256. Веса в архив не входят.
+- [PR №11](https://github.com/axocpsz/nota_ai/pull/11) объединён коммитом `f1fb1a8`. [Проверены четыре установщика](https://github.com/axocpsz/nota_ai/actions/runs/53148413324) на Windows, окна проверены по снимкам. [ZIP четырёх установщиков весов для распознавания](https://github.com/axocpsz/nota_ai/releases/download/preview-0.1.7/Nota-Transcription-Installers-x64.zip) для High-resolution Piano Transcription (Piano CRNN), Aria-AMT, YourMT3+ и TabCNN+ · SynthTab. Каждая программа проверяет размер и SHA-256. В 0.1.7 поддерживается только первая из этих четырёх моделей. [Публикация ZIP](https://github.com/axocpsz/nota_ai/actions/runs/53148697206).
+- В [models-1](https://github.com/axocpsz/nota_ai/releases/tag/models-1) также доступен прежний архив с тремя загрузчиками, инструкцией и SHA-256. Веса в архив не входят.
 - Десять тембров, 243 образца. Вокал воспроизводит гласную без слов. Поддержано удержание скрипки, голосового и импульсного тембров за счёт плавных петель. Проверены 85 модульных тестов, 3 проверки SoundFont и 26 сценариев Playwright.
 - Импорт через графитовую папку, яркая подсветка, три индикатора открытия проекта. На весь экран выводятся ноты, верхний и нижний ряды движутся влево, средний вправо.
 - Следующий шаг — проверить баланс тембров и нагрузку при полноэкранном анализе на i5-10400. Проверки в облаке не заменяют проверки на пользовательской конфигурации.

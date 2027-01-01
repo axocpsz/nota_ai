@@ -9,13 +9,13 @@
 
 **[Инструкция по использованию Nota](docs/USER_GUIDE.md)** · [Что означают настройки распознавания](docs/USER_GUIDE.md#параметры-сигнала) · [Решение проблем](docs/USER_GUIDE.md#если-что-то-пошло-не-так)
 
-**[Скачать предварительную версию 0.1.6](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.6)** · [Сборки Windows](https://github.com/axocpsz/nota_ai/actions/workflows/windows.yml) · [Все выпуски](https://github.com/axocpsz/nota_ai/releases) · [Состояние и ограничения](PROGRESS.md)
+**[Скачать предварительную версию 0.1.7](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.7)** · [Сборки Windows](https://github.com/axocpsz/nota_ai/actions/workflows/windows.yml) · [Все выпуски](https://github.com/axocpsz/nota_ai/releases) · [Состояние и ограничения](PROGRESS.md)
 
 ![Рабочая область с распознанными нотами и исходным сигналом](docs/screenshots/piano-roll.png)
 
 ## Установка
 
-1. Откройте [выпуск 0.1.6](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.6). В разделе **Assets** скачайте **Nota-Setup-x64.exe** для установки или **Nota-Portable-x64.zip** для запуска из папки. Для проверки файла возьмите там же **SHA256SUMS.txt**.
+1. Откройте [выпуск 0.1.7](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.7). В разделе **Assets** скачайте **Nota-Setup-x64.exe** для установки или **Nota-Portable-x64.zip** для запуска из папки. Для проверки файла возьмите там же **SHA256SUMS.txt**.
 2. Сравните результат `Get-FileHash .\Nota-Setup-x64.exe -Algorithm SHA256` в PowerShell со строкой в `SHA256SUMS.txt`. Для ZIP подставьте его имя. Сумма проверяет целостность скачивания. Цифровой подписи у предварительной сборки пока нет.
 3. Запустите **Nota-Setup-x64.exe** и выберите каталог установки. Установщик для текущего пользователя включает автономный установщик WebView2. Для запуска без установки распакуйте **Nota-Portable-x64.zip** и откройте `nota.exe`. Для этого варианта нужен Microsoft Edge WebView2 Runtime.
 4. При нехватке места на системном диске укажите папки проектов, кэша и внешних моделей в настройках. Профиль WebView2, автосохранения и часть временных файлов остаются в профиле Windows. Сохраняйте важные проекты отдельными файлами.
@@ -24,13 +24,17 @@
 
 ## Новое в 0.1.7
 
-[Проверенная сборка Windows x64 в GitHub Actions](https://github.com/axocpsz/nota_ai/actions/runs/53134162747) доступна в разделе Artifacts до истечения срока хранения. Для загрузки нужен вход в GitHub. В GitHub Releases пока размещена версия 0.1.6.
-
 В режиме **Синтез** все десять инструментов используют локальные звуковые банки. Для скрипки, вокала на гласном звуке и синтезатора добавлены 58 образцов. Звук сохраняется при удержании длинных нот и при экспорте WAV или FLAC.
 
 [Папка импорта](docs/screenshots/folder.png) · [Подсветка кнопок](docs/screenshots/tab-led.png) · [Полноэкранный анализ](docs/screenshots/analysis.png) · [Загрузка проекта](docs/screenshots/loader-wave.png)
 
-[Общий ZIP установщиков моделей для Windows x64](https://github.com/axocpsz/nota_ai/releases/download/models-1/Nota-Model-Installers-x64.zip) включает Piano CRNN, Demucs 4 и Demucs 6. Веса скачиваются отдельно при запуске выбранного EXE. Для разделения нужен также [модуль CPU](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.6). Basic Pitch уже в приложении.
+**[ZIP четырёх установщиков весов для распознавания](https://github.com/axocpsz/nota_ai/releases/download/preview-0.1.7/Nota-Transcription-Installers-x64.zip)** · [Установка и источники](installer/transcription.md)
+
+SHA-256 архива с четырьмя установщиками — `d015d8f0e190c1d6fe43a2677ea0c1c88722dad8f1b90d147f859a3d456ed7bc`.
+
+В Nota 0.1.7 работает **High-resolution Piano Transcription** под названием **Piano CRNN**. Три остальных EXE скачивают и проверяют веса **Aria-AMT**, **YourMT3+** и **TabCNN+ · SynthTab** для внешних движков. В списке доступных моделей приложения они не появятся.
+
+[Отдельный ZIP для Piano CRNN и разделения инструментов](https://github.com/axocpsz/nota_ai/releases/download/models-1/Nota-Model-Installers-x64.zip) включает Piano CRNN, Demucs 4 и Demucs 6. Веса скачиваются отдельно при запуске выбранного EXE. Для разделения нужен также [модуль CPU](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.7). Basic Pitch уже в приложении.
 
 ## Новое в 0.1.6
 
