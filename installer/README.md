@@ -1,11 +1,15 @@
 ## Установщики моделей Nota для Windows x64
 
+**[Все три установщика в одном ZIP](https://github.com/axocpsz/nota_ai/releases/download/models-1/Nota-Model-Installers-x64.zip)**
+
+Распакуйте архив и запускайте только нужные EXE. Basic Pitch уже встроена в приложение. Для Demucs дополнительно нужен [модуль CPU](https://github.com/axocpsz/nota_ai/releases/download/preview-0.1.6/Nota-Engine-cpu-x64.zip). Распакуйте папку `nota-engine` рядом с `nota.exe`.
+
 Здесь только загрузчики весов. Файлы приложения в этот выпуск не входят. Установщики не подписаны. Для первой загрузки нужен интернет.
 
 | Файл | Назначение | Совместимость |
 |---|---|---|
 | Nota-Piano-CRNN-Setup-x64.exe | Фортепиано, 154 МБ | Нужна [Nota 0.1.5](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.5) или новее |
-| Nota-Demucs-4-Setup-x64.exe | Вокал, ударные, бас, прочие звуки, 84 МБ | [Модуль CPU](https://github.com/axocpsz/nota_ai/releases/tag/preview-0.1.5) и Nota с поддержкой Demucs |
+| Nota-Demucs-4-Setup-x64.exe | Вокал, ударные, бас, прочие звуки, 84 МБ | Модуль CPU и Nota с поддержкой Demucs |
 | Nota-Demucs-6-Setup-x64.exe | Дополнительно гитара и фортепиано, 55 МБ | Тот же модуль CPU |
 
 1. В Nota откройте **Настройки → Диски → Дополнительные модели**. Выберите папку, например `D:\Audio`.
