@@ -3,6 +3,7 @@
 | Материал | Происхождение | Условия |
 |---|---|---|
 | `branding/*.svg`, PNG, ICO и BMP | Оригинальные знак, слово NOTA, заставка и оформление NSIS для проекта Nota | Собственная графика проекта. Контуры построены геометрически |
+| `src/components/Folder.tsx` | Векторная папка, карточки и светодиоды Nota | Оригинальная графика, исходные изображения в сборку не встроены |
 | `images/cassette.svg`, `textures/perforation.svg` | Оригинальная иллюстрация и узор Nota | Собственная графика проекта. Внешних растровых вложений нет |
 | `icons/fretboard.svg`, `icons/spectrum.svg`, `icons/tracks.svg` | Оригинальные пиктограммы Nota | Собственная графика проекта |
 | Значки пакета `lucide-react` | [Lucide Icons and Contributors](https://github.com/lucide-icons/lucide), часть значков происходит из Feather, Cole Bemis | [ISC и MIT, полный текст](icons/Lucide-LICENSE.txt) |
