@@ -59,10 +59,10 @@ function probe() {
     const label = el.getAttribute('aria-label') || el.textContent.trim().slice(0, 40) || el.type
     if (r.x < -1 || r.right > innerWidth + 1) overflows.push(label + ': screen edge')
     // The projected corners of the rotating stage are transparent. Check
-    // the visible cassette and cards against the actual clipping parent.
-    if (el.matches('button.cassette')) {
+    // the visible LED folder and cards against the actual clipping parent.
+    if (el.matches('button.glyph-folder')) {
       const deck = el.closest('.deck').getBoundingClientRect()
-      for (const part of el.querySelectorAll('.music-card, .cassette-body img')) {
+      for (const part of el.querySelectorAll('.music-card, .folder-cover, .folder-back')) {
         const bounds = part.getBoundingClientRect()
         if (
           bounds.left < deck.left ||

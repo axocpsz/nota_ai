@@ -440,39 +440,35 @@ export function Analysis({ progress, cancel }: { progress: Progress; cancel?: ()
     fraction > 0 ? Math.ceil(((performance.now() - started) / 1000) * (1 / fraction - 1)) : null
   return (
     <Modal title={stage} className="analysis">
-      <div
-        className="matrix"
-        role="progressbar"
-        aria-label="Прогресс"
-        aria-valuenow={Math.floor(fraction * 100)}
-      >
-        <NoteMotion />
-        <progress
-          aria-hidden
-          value={fraction}
-          max={1}
-          style={{ width: '100%', height: 5, accentColor: 'var(--accent)' }}
-        />
-        <b>{Math.floor(fraction * 100)}%</b>
+      <NoteMotion />
+      <div className="analysis-info">
+        <div
+          className="matrix"
+          role="progressbar"
+          aria-label="Прогресс"
+          aria-valuenow={Math.floor(fraction * 100)}
+        >
+          <b>{Math.floor(fraction * 100)}%</b>
+          <progress aria-hidden value={fraction} max={1} />
+        </div>
+        <div className="analysis-details">
+          <strong>
+            {cancel
+              ? progress.drums
+                ? 'DSP · CPU'
+                : progress.piano
+                  ? 'Piano CRNN · CPU'
+                  : 'Basic Pitch · CPU'
+              : 'Локально'}
+          </strong>
+          <small>{eta !== null ? 'Осталось ≈ ' + eta + ' с' : 'Подготовка…'}</small>
+        </div>
+        {cancel && (
+          <button className="quiet" onClick={cancel}>
+            Отменить анализ
+          </button>
+        )}
       </div>
-      <div className="row">
-        <small>
-          {cancel
-            ? progress.drums
-              ? 'DSP · CPU'
-              : progress.piano
-                ? 'Piano CRNN · CPU'
-                : 'Basic Pitch · CPU'
-            : 'Локально'}
-        </small>
-        <div className="grow" />
-        <small>{eta !== null ? 'Осталось ≈ ' + eta + ' с' : 'Подготовка…'}</small>
-      </div>
-      {cancel && (
-        <button className="quiet" onClick={cancel}>
-          Отменить анализ
-        </button>
-      )}
     </Modal>
   )
 }

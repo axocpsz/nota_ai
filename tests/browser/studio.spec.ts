@@ -227,6 +227,11 @@ test('cancel inference, keep the source and verify transport and local recovery'
   await open(page, tone(info, 'wav', 2, 5))
   try {
     await page.getByRole('button', { name: 'Распознать ноты' }).click()
+    const analysis = page.locator('dialog.analysis[open]')
+    await expect(analysis).toBeVisible()
+    const area = await analysis.boundingBox()
+    expect(area).toEqual({ x: 0, y: 0, ...page.viewportSize() })
+    await expect(analysis.getByRole('button', { name: 'Отменить анализ' })).toBeInViewport()
     await page.getByRole('button', { name: 'Отменить анализ' }).click()
     await expect(page.getByRole('dialog', { name: 'Импорт аудио' })).toContainText(
       'Проверка A4.wav',

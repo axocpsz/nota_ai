@@ -74,7 +74,7 @@ function voice(
   gain.gain.linearRampToValueAtTime(level, at + Math.min(attack, duration / 3))
   if (take) {
     // Preserve the recorded decay and soften quiet strikes. Dampen only after key-up.
-    const release = program === 0 ? 0.32 : 0.14
+    const release = program === 0 ? 0.32 : program === 53 ? 0.26 : program === 40 ? 0.19 : 0.14
     gain.gain.setValueAtTime(level, at + duration)
     gain.gain.setTargetAtTime(0, at + duration, release / 6)
     if (program === 0) {
@@ -83,6 +83,15 @@ function voice(
       filter.frequency.value = Math.min(15500, Math.max(hz * 3, 1300 + 13000 * (level / 0.22) ** 2))
       filter.Q.value = -3
       osc.connect(filter).connect(gain)
+    } else if (take.loop) {
+      // Keep quiet sustained notes soft, with a brighter attack for the pulse lead.
+      const tone = ctx.createBiquadFilter()
+      tone.type = 'lowpass'
+      const cutoff = Math.min(15000, Math.max(hz * 2.5, 1200 + 10000 * (level / 0.22) ** 2))
+      tone.frequency.setValueAtTime(cutoff, at)
+      if (program === 80) tone.frequency.setTargetAtTime(cutoff * 0.52, at + 0.03, 0.15)
+      tone.Q.value = -2
+      osc.connect(tone).connect(gain)
     } else osc.connect(gain)
     gain.connect(target)
     osc.start(at)

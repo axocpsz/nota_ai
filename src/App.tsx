@@ -1,4 +1,4 @@
-import { GlassNavigation, Atom } from './components/Motion'
+import { GlassNavigation, ProjectMotion } from './components/Motion'
 import { useEffect, useRef, useState } from 'react'
 import { analyzeTracks, unscored, instrumentMode } from './services/stems'
 import type { StemGroup } from './services/engine'
@@ -54,6 +54,7 @@ export default function App() {
   // Keep clip URLs while undo/redo can still restore a deleted track.
   const [items, list] = useState<Recent[]>([])
   const [editing, show] = useState(false)
+  const [motionIndex, setMotionIndex] = useState(-1)
   const [restoring, setRestoring] = useState<'reading' | 'done'>()
   useEffect(() => {
     if (restoring !== 'done') return
@@ -178,6 +179,7 @@ export default function App() {
   }
   async function restore(data: Promise<{ project: Project; files: Sources }>, copy = false) {
     const next: Clips = new Map()
+    setMotionIndex((i) => (i + 1) % 3)
     setRestoring('reading')
     try {
       const { project: p, files } = await data
@@ -522,7 +524,7 @@ export default function App() {
       <GlassNavigation />
       {restoring && (
         <div className={'project-loader ' + restoring} role="status" aria-label="Загрузка проекта">
-          <Atom />
+          <ProjectMotion index={motionIndex} />
         </div>
       )}
       {intro && (

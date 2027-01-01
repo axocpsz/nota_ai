@@ -31,6 +31,12 @@ function glyphs() {
   return new Uint32Array(ctx.getImageData(0, 0, width, height).data.buffer)
 }
 
+// A complete period moves three repeated motifs. Opposite sampling
+// directions make the middle row travel right while its neighbours move left.
+export function rowShift(row: number, elapsed: number) {
+  return Math.floor(((elapsed % 6080) * width) / 6080) * (row === 1 ? -1 : 1)
+}
+
 export function animateNotes(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
@@ -51,6 +57,7 @@ export function animateNotes(canvas: HTMLCanvasElement) {
     for (let row = 0; row < 3; row++) {
       if (still) pixels.set(source)
       else {
+        const shift = rowShift(row, now - start)
         const angle = phase * 3 + row * 2.15 + 0.45 * Math.sin(phase)
         const center = width * (0.5 + 0.43 * Math.cos(angle))
         for (let x = 0; x < width; x++) {
@@ -72,13 +79,13 @@ export function animateNotes(canvas: HTMLCanvasElement) {
               row === 2
                 ? y * fold + arc + 3 * Math.floor(y / 5)
                 : y + bend * (row === 1 ? 2 : 1) * t + power * (x % 5)
-            const ix = (Math.floor(sx) + width) % width
+            const ix = (Math.floor(sx) + shift + width * 2) % width
             const iy = (Math.floor(sy) + height) % height
             pixels[y * width + x] = source[iy * width + ix]
           }
         }
       }
-      ctx!.putImageData(frame, 51, 36 + row * 135)
+      ctx!.putImageData(frame, 0, row * 123)
     }
   }
   function update() {

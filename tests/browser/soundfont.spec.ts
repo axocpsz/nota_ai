@@ -4,7 +4,7 @@ import { parseMidi } from 'midi-file'
 import { newProject, note } from '../../src/core/model'
 import { pack } from '../../src/services/projects'
 
-async function openBend(page: Page, pitch = 69) {
+async function openBend(page: Page, pitch = 69, end = 1.5) {
   const project = newProject('Bend')
   const track = project.tracks[0]
   track.notes.push(
@@ -12,7 +12,7 @@ async function openBend(page: Page, pitch = 69) {
       {
         pitch,
         start: 0,
-        end: 1.5,
+        end,
         velocity: 100,
         confidence: null,
         pitchBends: [
@@ -138,13 +138,40 @@ test('all instrument families decode locally and render distinct PCM', async ({ 
   await openBend(page, 42)
   const program = page.getByRole('combobox', { name: 'Инструмент', exact: true })
   const signatures = new Set<string>()
-  for (const number of ['0', '24', '25', '27', '30', '33', 'drums']) {
+  for (const number of ['0', '24', '25', '27', '30', '33', '40', '53', '80', 'drums']) {
     await program.selectOption(number)
     await program.blur()
     const audio = await render(page, 'wav')
     expect(audio.subarray(44).some((b) => b !== 0)).toBe(true)
     signatures.add(audio.subarray(3000, 3500).toString('base64'))
   }
-  expect(signatures.size).toBe(7)
+  expect(signatures.size).toBe(10)
   expect(failed).toEqual([])
+})
+
+test('sustained FLAC instruments keep sounding past the original take', async ({ page }) => {
+  const banks = new Set<string>()
+  page.on('response', (r) => {
+    const name = new URL(r.url()).pathname.match(/\/(violin|vocal|synth)[^/]*\.flac$/)?.[1]
+    if (name && r.ok()) banks.add(name)
+  })
+  await page.goto('/')
+  await openBend(page, 69, 7)
+  const program = page.getByRole('combobox', { name: 'Инструмент', exact: true })
+  for (const [value, name] of [
+    ['40', 'violin'],
+    ['53', 'vocal'],
+    ['80', 'synth'],
+  ]) {
+    await program.selectOption(value)
+    await program.blur()
+    const audio = await render(page, 'wav')
+    expect(banks.has(name)).toBe(true)
+    for (let second = 1; second <= 6; second++) {
+      let power = 0
+      for (let i = second * 44100; i < (second + 1) * 44100; i++)
+        power += audio.readInt16LE(44 + 4 * i) ** 2
+      expect(Math.sqrt(power / 44100)).toBeGreaterThan(30)
+    }
+  }
 })
