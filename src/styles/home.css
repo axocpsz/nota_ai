@@ -18,15 +18,6 @@
   margin-left: -10px;
   font-size: 15px;
 }
-.home nav .caption {
-  font-family: inherit;
-  font-size: 13px;
-}
-.home nav small {
-  color: var(--muted);
-  font: 11px var(--mono);
-  margin-left: -9px;
-}
 .models-button {
   display: flex;
   align-items: center;
@@ -87,7 +78,7 @@
 .drop-copy {
   font-size: 13px;
 }
-button.cassette {
+button.glyph-folder {
   width: min(42%, clamp(210px, 33vh, 365px));
   margin-right: 10%;
   display: block;
@@ -199,7 +190,7 @@ button.cassette {
     height: 40px;
     font-size: 13px;
   }
-  button.cassette {
+  button.glyph-folder {
     margin-right: 3%;
     width: min(39%, 30vh);
   }
@@ -211,8 +202,6 @@ button.cassette {
   }
 }
 @media (max-width: 760px) {
-  .home nav .caption,
-  .home nav .nav-rule,
   .recent-row small {
     display: none;
   }
@@ -245,7 +234,7 @@ button.cassette {
   .deck-actions button {
     height: 35px;
   }
-  button.cassette {
+  button.glyph-folder {
     width: 165px;
   }
   .recent-row button:first-child {

@@ -1,61 +1,55 @@
 import { useEffect, useRef } from 'react'
 import { animateNotes } from '../animations/kinetic'
-import cassette from '../../assets/images/cassette.svg'
 import '../styles/motion.css'
-
-function Glyph({ type }: { type: number }) {
-  return (
-    <svg viewBox="0 0 64 72" aria-hidden fill="currentColor">
-      {type === 1 ? (
-        <>
-          <path d="M14 54V14l41-9v40h-4V17l-33 7v30Z" />
-          <ellipse cx="9" cy="55" rx="10" ry="7" transform="rotate(-25 9 55)" />
-          <ellipse cx="46" cy="46" rx="10" ry="7" transform="rotate(-25 46 46)" />
-        </>
-      ) : (
-        <>
-          <ellipse cx="24" cy="55" rx="14" ry="9" transform="rotate(-28 24 55)" />
-          <path d="M33 53V6h4v47Z" />
-          {type === 0 && <path d="M36 6q2 8 11 15q14 11 0 27q6-15-3-20l-8-4Z" />}
-        </>
-      )}
-    </svg>
-  )
-}
-
-export function Cassette({ open }: { open: () => void }) {
-  return (
-    <button className="cassette" aria-label="Импортировать запись" onClick={open}>
-      <span className="cassette-stage" aria-hidden>
-        {[0, 1, 2].map((n) => (
-          <span className="music-card" key={n}>
-            <svg viewBox="0 0 100 130">
-              <path d="M9 10h22m42 0h18M9 115h82" stroke="currentColor" strokeWidth="1.3" />
-              <circle cx="50" cy="10" r="2" fill="currentColor" />
-              <g transform="translate(24 11) scale(.52)">
-                <Glyph type={n} />
-              </g>
-              <path d="M9 98h82M9 103h82M9 108h82" stroke="currentColor" opacity=".35" />
-            </svg>
-          </span>
-        ))}
-        <span className="cassette-body">
-          <img src={cassette} alt="" />
-        </span>
-      </span>
-    </button>
-  )
-}
 
 export function NoteMotion() {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     if (canvas.current) return animateNotes(canvas.current)
   }, [])
-  return <canvas aria-hidden className="note-motion" ref={canvas} width="768" height="432" />
+  return <canvas aria-hidden className="note-motion" ref={canvas} width="666" height="336" />
 }
 
-export function Atom() {
+export function ProjectMotion({ index }: { index: number }) {
+  if (index === 1)
+    return (
+      <svg className="loader-wave" viewBox="0 0 220 140" aria-hidden>
+        {Array.from({ length: 17 }, (_, i) => {
+          const h = 12 + 98 * Math.sin((Math.PI * i) / 16) ** 2
+          return (
+            <path
+              key={i}
+              d={'M' + (14 + i * 12) + ' ' + (70 - h / 2) + 'v' + h}
+              stroke={i === 8 ? 'var(--accent)' : 'currentColor'}
+              strokeWidth="7"
+              strokeLinecap="round"
+              strokeDasharray=".01 11"
+              style={{ animationDelay: -i * 0.075 + 's' }}
+            />
+          )
+        })}
+      </svg>
+    )
+  if (index === 2)
+    return (
+      <svg className="loader-dial" viewBox="-90 -90 180 180" aria-hidden>
+        {[74, 56, 38].map((r, i) => (
+          <circle
+            key={r}
+            r={r}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="6"
+            strokeLinecap="round"
+            pathLength="48"
+            strokeDasharray=".01 .99"
+            style={{ animationDelay: -i * 0.37 + 's' }}
+          />
+        ))}
+        <circle r="10" fill="var(--accent)" />
+      </svg>
+    )
+
   return (
     <div className="atom" aria-hidden>
       {[0, 60, 120].map((a) => (
@@ -73,6 +67,9 @@ export function GlassNavigation() {
     const lens = document.createElement('span')
     lens.className = 'nav-lens'
     lens.setAttribute('aria-hidden', 'true')
+    const points = document.createElement('i')
+    points.className = 'led-cluster'
+    lens.append(points)
     let current: HTMLElement | null = null
     function clear() {
       lens.remove()
@@ -107,12 +104,22 @@ export function GlassNavigation() {
         width: r.width + 'px',
         height: r.height + 'px',
       })
+      lens.classList.toggle('compact', r.width < 60)
       current = next
       if (
         document.documentElement.dataset.reduce === 'true' ||
         matchMedia('(prefers-reduced-motion: reduce)').matches
       )
         return
+      points.getAnimations().forEach((a) => a.cancel())
+      points.animate(
+        [
+          { opacity: 0, scale: '.45' },
+          { opacity: 1, scale: '1.2', offset: 0.65 },
+          { opacity: 1, scale: '1' },
+        ],
+        { duration: 280, easing: 'ease-out' },
+      )
       const dx = before ? before.left + before.width / 2 - r.left - r.width / 2 : 0
       lens.getAnimations().forEach((a) => a.cancel())
       lens.animate(

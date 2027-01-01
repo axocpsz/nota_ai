@@ -236,6 +236,10 @@ export function Settings({
               >
                 Установщики весов на GitHub ↗
               </button>
+              <small>
+                В разделе Assets есть общий ZIP с загрузчиками Piano CRNN, Demucs 4 и Demucs 6. Для
+                разделения также нужен модуль CPU.
+              </small>
             </>
           ) : (
             <Field name="Веса на сеанс">

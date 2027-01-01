@@ -12,7 +12,7 @@ import {
 import type { Recent } from '../services/projects'
 import logo from '../../assets/branding/logo.svg'
 import logoDark from '../../assets/branding/logo-dark.svg'
-import { Cassette } from './Motion'
+import { GlyphFolder } from './Folder'
 import { Mark, Tool } from './ui'
 import '../styles/home.css'
 type Props = {
@@ -41,8 +41,6 @@ export default function Home({
         <Mark />
         <b>NOTA</b>
         <small>v{version}</small>
-        <span className="nav-rule" />
-        <span className="caption">Студия транскрипции</span>
         <div className="grow" />
         <button
           className="models-button"
@@ -77,7 +75,7 @@ export default function Home({
             </div>
             <p className="drop-copy">Или перетащите сюда запись или проект .nota</p>
           </div>
-          <Cassette open={open} />
+          <GlyphFolder open={open} />
         </section>
         <section className="recent">
           <header>
