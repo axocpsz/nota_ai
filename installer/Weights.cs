@@ -1,3 +1,9 @@
+#if ARIA || MT3 || TABCNN
+#define RESEARCH
+#endif
+#if RESEARCH || PIANO
+#define IMPORT
+#endif
 // Compiled on windows-2022 with the Windows .NET Framework compiler.
 // One immutable model per binary. No elevation or telemetry.
 using System;
@@ -20,6 +26,32 @@ internal sealed class WeightInstaller : Form
     const string FileName = "piano_transcription.onnx";
     const string Terms = "Q. Kong · CC BY 4.0 · ONNX от Ossia · huggingface.co\nФортепиано, 88 клавиш. Нужна Nota с поддержкой Piano CRNN.";
     const string License = "https://huggingface.co/ossia-music/piano-transcription-onnx";
+#elif ARIA
+    const string Model = "Aria-AMT";
+    const string Hash = "089d3129dbe93246aeda55efe668c8a48af08afaf9dd15c64cef0a07c0fb30a4";
+    const long ExpectedSize = 446577344;
+    const string FileName = "piano-medium-double-1.0.safetensors";
+    const string License = "https://huggingface.co/datasets/loubb/aria-midi";
+    const string Url = License + "/resolve/d971117a700627ea99e2f806a2f206ecb026eeee/" + FileName;
+    const string Terms = "EleutherAI · Piano v1 · loubb/aria-midi (CC BY-NC-SA 4.0)\nТолько веса. Для запуска нужен отдельный движок Aria-AMT.";
+#elif MT3
+    const string Model = "YourMT3+";
+    const string Hash = "76673d4289aae1a66984b3fee59157d484cda8fdf9b56279251b137321d448e6";
+    const long ExpectedSize = 542707465;
+    const string FileName = "model.ckpt";
+    const string License = "https://huggingface.co/spaces/mimbres/YourMT3";
+    const string Url = License + "/resolve/5e66c1ea173a8186e0d20432b841d3180cc015b5/amt/logs/2024/" +
+        "notask_all_cross_v6_xk2_amp0811_gm_ext_plus_nops_b72/checkpoints/" + FileName;
+    const string Terms = "mimbres · YMT3+ · Hugging Face Space (Apache 2.0)\nТолько веса. Для запуска нужен отдельный движок YourMT3+.";
+#elif TABCNN
+    const string Model = "TabCNN+ SynthTab";
+    const string Hash = "a5a0812844edd1dd9540170d2bcadb543b83de2066bd18b18ac13d666d511318";
+    const long ExpectedSize = 52573995;
+    const string FileName = "SynthTab-Pretrained.pt";
+    const string License = "https://github.com/yongyizang/SynthTab";
+    const string Url = "https://raw.githubusercontent.com/yongyizang/SynthTab/" +
+        "6136f79d04d8627f1fec57d31cd5667db9854bbc/demo_embedding/pretrained_models/" + FileName;
+    const string Terms = "Y. Zang и соавторы · SynthTab (CC BY-NC 4.0)\nТолько веса. Для запуска нужен отдельный движок TabCNN+.";
 #else
 #if FOUR
     const string Model = "HT Demucs 4";
@@ -39,7 +71,14 @@ internal sealed class WeightInstaller : Form
     const string Terms = "Meta · dl.fbaipublicfiles.com · только для научных целей.\nРазделение инструментов. Нужен отдельный модуль Demucs.";
     const string License = "https://github.com/facebookresearch/demucs/issues/327#issuecomment-1134828611";
 #endif
-#if PIANO
+#if RESEARCH
+    const string FolderHint = "Выберите папку для весов. В Nota 0.1.7 эта модель не запускается.";
+    const string Completed = "Веса сохранены. SHA-256 совпадает. Запуск в Nota 0.1.7 недоступен.";
+#else
+    const string FolderHint = "Укажите ту же папку, что в Nota → Настройки → Диски.";
+    const string Completed = "Установлено. SHA-256 совпадает. Откройте «Модели» в Nota.";
+#endif
+#if IMPORT
     readonly Button browse = new Button { Text = "Из файла…", Enabled = false };
 #endif
     readonly Button choose = new Button { Text = "Выбрать папку" };
@@ -58,7 +97,7 @@ internal sealed class WeightInstaller : Form
         Font = new Font("Segoe UI", 10);
         BackColor = Color.FromArgb(22,22,22);
         ForeColor = Color.WhiteSmoke;
-#if PIANO
+#if IMPORT
         ClientSize = new Size(576, 478);
 #else
         ClientSize = new Size(576, 402);
@@ -76,13 +115,13 @@ internal sealed class WeightInstaller : Form
             catch { MessageBox.Show(License); }
         };
         Add(link, 24, 114, 220, 26);
-        Add(new Label { Text = "Укажите ту же папку, что в Nota → Настройки → Диски." }, 24, 153, 525, 27);
+        Add(new Label { Text = FolderHint }, 24, 153, 525, 27);
         Add(choose, 24, 186, 152, 36);
         Add(folder, 190, 191, 362, 42);
         Add(accept, 24, 235, 520, 28);
         Add(bar, 24, 276, 528, 9);
-#if PIANO
-        var direct = new LinkLabel { Text = "Скачать ONNX в браузере ↗", LinkColor = Color.WhiteSmoke };
+#if IMPORT
+        var direct = new LinkLabel { Text = "Скачать веса в браузере ↗", LinkColor = Color.WhiteSmoke };
         direct.LinkClicked += (s,e) => {
             try { System.Diagnostics.Process.Start(Url + "?download=true"); }
             catch { MessageBox.Show(Url); }
@@ -115,7 +154,7 @@ internal sealed class WeightInstaller : Form
     void UpdateButtons()
     {
         start.Enabled = directory != null && accept.Checked;
-#if PIANO
+#if IMPORT
         browse.Enabled = running == null && start.Enabled;
 #endif
     }
@@ -135,8 +174,16 @@ internal sealed class WeightInstaller : Form
     static string Destination(string root)
     {
         var path = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar);
-        if (path.EndsWith(@"\Nota\Models", StringComparison.OrdinalIgnoreCase)) return path;
-        return Path.Combine(Path.GetFullPath(root), "Nota", "Models");
+#if RESEARCH
+        if (path.EndsWith(@"\Nota\Models\Research\" + Model, StringComparison.OrdinalIgnoreCase)) return path;
+#endif
+        if (!path.EndsWith(@"\Nota\Models", StringComparison.OrdinalIgnoreCase))
+            path = Path.Combine(Path.GetFullPath(root), "Nota", "Models");
+#if RESEARCH
+        return Path.Combine(path, "Research", Model);
+#else
+        return path;
+#endif
     }
 
     static bool Valid(string path, long length, string digest)
@@ -180,7 +227,7 @@ internal sealed class WeightInstaller : Form
     static async Task ManagedDownload(string target, IProgress<int> progress, CancellationToken token)
     {
         using (var client = new HttpClient()) {
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Nota-Installer/0.1.5");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Nota-Installer/0.1.7");
             using (var response = await client.GetAsync(Url, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false)) {
                 if (!response.IsSuccessStatusCode) throw new HttpRequestException("HTTP " + (int)response.StatusCode);
                 if (response.RequestMessage.RequestUri.Scheme != "https") throw new IOException("Требуется HTTPS.");
@@ -192,7 +239,7 @@ internal sealed class WeightInstaller : Form
         }
     }
 
-#if PIANO
+#if IMPORT
     // Use the system binary only. No shell, user arguments, curlrc or insecure redirects.
     static async Task WindowsDownload(string target, IProgress<int> progress, CancellationToken token)
     {
@@ -200,7 +247,7 @@ internal sealed class WeightInstaller : Form
             FileName = Path.Combine(Environment.SystemDirectory, "curl.exe"),
             Arguments = "-q --fail --silent --location --proto =https --proto-redir =https " +
                         "--max-redirs 8 --connect-timeout 15 --speed-limit 1 --speed-time 45 " +
-                        "--user-agent Nota-Installer/0.1.5 " + Url + "?download=true",
+                        "--user-agent Nota-Installer/0.1.7 " + Url + "?download=true",
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true
         };
         using (var process = System.Diagnostics.Process.Start(info)) {
@@ -226,7 +273,7 @@ internal sealed class WeightInstaller : Form
     static async Task Transfer(string local, string target, IProgress<int> progress, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-#if PIANO
+#if IMPORT
         if (local != null) {
             using (var input = File.OpenRead(local))
                 await Save(input,target,ExpectedSize,Hash,progress,token).ConfigureAwait(false);
@@ -252,10 +299,10 @@ internal sealed class WeightInstaller : Form
             if (cause is WebException) { network = (WebException)cause; break; }
         }
         string reason = network == null ? ex.GetBaseException().Message : network.Status.ToString();
-#if PIANO
+#if IMPORT
         if (ex is HttpRequestException || network != null || ex is TaskCanceledException ||
             ex is InvalidDataException)
-            return "Сбой · " + reason + ". Скачайте ONNX в браузере и нажмите «Из файла…».";
+            return "Сбой · " + reason + ". Скачайте веса в браузере и нажмите «Из файла…».";
 #endif
         return "Ошибка · " + reason;
     }
@@ -264,9 +311,9 @@ internal sealed class WeightInstaller : Form
     {
         if (running != null) { running.Cancel(); return; }
         string local = null;
-#if PIANO
+#if IMPORT
         if (sender == browse) {
-            using (var dialog = new OpenFileDialog { Filter = "Piano CRNN (*.onnx)|*.onnx" }) {
+            using (var dialog = new OpenFileDialog { Filter = Model + "|*" + Path.GetExtension(FileName) }) {
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
                 local = dialog.FileName;
             }
@@ -296,7 +343,7 @@ internal sealed class WeightInstaller : Form
             }
             status.Text = local == null ? "Соединение с источником…" : "Импорт файла…";
             await Task.Run(() => Transfer(local,target,progress,token));
-            status.Text = "Установлено. SHA-256 совпадает. Откройте «Модели» в Nota.";
+            status.Text = Completed;
         } catch (Exception ex) {
             status.Text = token.IsCancellationRequested ? "Установка отменена." : Explain(ex);
         } finally {
@@ -321,7 +368,7 @@ internal sealed class WeightInstaller : Form
                 Save(new MemoryStream(new byte[1]),file,1,Hash,progress,CancellationToken.None).GetAwaiter().GetResult();
                 return 2;
             } catch (InvalidDataException) {}
-#if PIANO
+#if IMPORT
             File.WriteAllBytes(file, new byte[] { 1, 2, 3 });
             try {
                 Transfer(file,file + ".import",progress,CancellationToken.None).GetAwaiter().GetResult();
