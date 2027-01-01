@@ -28,7 +28,7 @@
 
 В режиме **Синтез** выберите инструмент дорожки. В комплекте стереорояль Yamaha C5, классическая и акустическая гитары, электрогитара с чистым звуком или перегрузом, бас и акустическая ударная установка. Все звуки работают локально. Для сравнения нажмите **Ctrl+E**, выберите WAV и источник «Синтез». MIDI сохраняет события и номер программы. Тембр в другой программе зависит от её банка. [Авторы записей и условия использования](assets/instruments/CREDITS.md).
 
-[Карточки кассеты](docs/screenshots/cassette-open.png) · [Переход между инструментами](docs/screenshots/tool-lens.png) · [Анализ](docs/screenshots/analysis.png) · [Открытие проекта](docs/screenshots/project-atom.png). Движение можно уменьшить в настройках.
+[Недавние проекты](docs/screenshots/recent.png) · [Карточки кассеты](docs/screenshots/cassette-open.png) · [Переход между инструментами](docs/screenshots/tool-lens.png) · [Анализ](docs/screenshots/analysis.png) · [Открытие проекта](docs/screenshots/project-atom.png). Движение можно уменьшить в настройках.
 
 ## Новое в 0.1.5
 

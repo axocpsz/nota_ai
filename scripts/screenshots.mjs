@@ -33,7 +33,8 @@ const ready = () =>
 const button = (name) => page.getByRole('button', { name, exact: true })
 const click = (name) => button(name).click()
 const close = () => click('Закрыть')
-const select = (name, value) => page.getByLabel(name).selectOption(value)
+const select = (name, value) =>
+  page.getByRole('combobox', { name, exact: true }).selectOption(value)
 const capture = async (name, fast = false) => {
   if (process.argv.includes('--measure-only')) return
   if (!fast) {
@@ -57,7 +58,21 @@ function probe() {
     const r = el.getBoundingClientRect()
     const label = el.getAttribute('aria-label') || el.textContent.trim().slice(0, 40) || el.type
     if (r.x < -1 || r.right > innerWidth + 1) overflows.push(label + ': screen edge')
-    if (
+    // The projected corners of the rotating stage are transparent. Check
+    // the visible cassette and cards against the actual clipping parent.
+    if (el.matches('button.cassette')) {
+      const deck = el.closest('.deck').getBoundingClientRect()
+      for (const part of el.querySelectorAll('.music-card, .cassette-body img')) {
+        const bounds = part.getBoundingClientRect()
+        if (
+          bounds.left < deck.left ||
+          bounds.right > deck.right ||
+          bounds.top < deck.top ||
+          bounds.bottom > deck.bottom
+        )
+          overflows.push(label + ': clipped artwork')
+      }
+    } else if (
       el.tagName === 'BUTTON' &&
       el.scrollWidth > el.clientWidth + 2 &&
       !el.classList.contains('wave-toggle')
